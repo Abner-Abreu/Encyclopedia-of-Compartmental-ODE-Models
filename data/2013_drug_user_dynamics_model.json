@@ -32,7 +32,7 @@
         },
         {
           "name": "other_regular",
-          "expression": "dAr/dt = phi_r*Cr + psi_or*Ao + psi_ir*Ai - Ar*(omega_r + psi_ro + psi_ri + dAr)"
+          "expression": "dAr/dt = psi_r*Cr + psi_or*Ao + psi_ir*Ai - Ar*(omega_r + psi_ro + psi_ri + dAr)"
         },
         {
           "name": "cannabis_intensive",
