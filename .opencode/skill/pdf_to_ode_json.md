@@ -51,7 +51,9 @@ Each article produces one JSON file in `data/` named `{year}_{topic}_model.json`
           "name": "snake_case_param_name",
           "linear": true|false,
           "symbol": "Greek letter or symbol from paper",
-          "meaning": "Exact definition from paper"
+          "meaning": "Exact definition from paper",
+          "min_value": 0,          // optional: mathematical lower bound (float), omit or null for no bound
+          "max_value": 1           // optional: mathematical upper bound (float), omit or null for no bound
         }
       ]
     }
@@ -95,6 +97,22 @@ Search the extracted text for:
 - **linear: false** for parameters in nonlinear terms (e.g., β in βSI, α in αMF/(1+nG))
 - Use the exact symbol from the paper (β, gamma, alpha1, etc.)
 - Copy parameter meanings verbatim from paper tables/definitions
+- **min_value** (optional, float): Mathematical lower bound from model definition. Omit or use `null` for no bound (-∞). Only include if the paper explicitly states a mathematical constraint (e.g., "probability p ∈ [0,1]", "rate γ > 0", "carrying capacity K ≥ 0").
+- **max_value** (optional, float): Mathematical upper bound from model definition. Omit or use `null` for no bound (+∞). Only include if the paper explicitly states a mathematical constraint (e.g., "probability p ∈ [0,1]", "fraction f ≤ 1").
+
+**Critical distinction — DO NOT include:**
+- Estimation search bounds from fitting procedures (e.g., Table 5 "Baseline range", Table 2 "Range")
+- Prior ranges from Bayesian inference
+- Numerical ranges used in Monte Carlo / least-squares fitting
+- Any bounds that come from data fitting, calibration, or estimation procedures
+
+**Only include true mathematical/model constraints:**
+- Probabilities: p ∈ [0,1] (by definition)
+- Rates: γ > 0, β ≥ 0 (by physical meaning)
+- Fractions/proportions: f ∈ [0,1] (by definition)
+- Carrying capacities: K > 0 (by definition)
+- Time delays: τ ≥ 0 (by definition)
+- Population sizes: N ≥ 0 (by definition)
 
 #### Article & Data
 
@@ -147,9 +165,20 @@ pdftotext "paper.pdf" - > paper_text.txt
 | `dS/dt = -βSI/N` | compartment "susceptible", expression "dS/dt = -β*S*I/N" |
 | `β = transmission rate` | param "transmission_rate", symbol "β", linear: false |
 | `μ = death rate` | param "death_rate", symbol "μ", linear: true |
+| `p ∈ [0,1]` (probability) | param with "min_value": 0, "max_value": 1 |
+| `γ > 0` (rate) | param with "min_value": 0, "max_value": null |
+| `f ∈ [0,1]` (fraction) | param with "min_value": 0, "max_value": 1 |
+| `K > 0` (capacity) | param with "min_value": 0, "max_value": null |
 | Table with parameter definitions | Extract all rows to params array |
 | Multiple model versions (Sec 2, 3, 4) | Separate model objects in models array |
 | "Basic reproductive number R₀ = ..." | Include as param with linear: false |
+
+**Do NOT map estimation bounds:**
+| Pattern | JSON Mapping |
+| --------- | ------------- |
+| Table 5 "Baseline range: [0, 12]" | **Do NOT include** — fitting search bounds |
+| "Parameter ranges used in estimation" | **Do NOT include** — calibration bounds |
+| Prior ranges from Bayesian fitting | **Do NOT include** — estimation priors |
 
 ## Error Handling
 
@@ -165,6 +194,8 @@ pdftotext "paper.pdf" - > paper_text.txt
 - [ ] Linear/nonlinear correctly classified
 - [ ] Symbols match paper exactly
 - [ ] Meanings copied from paper tables
+- [ ] min_value/max_value included ONLY for true mathematical constraints (probabilities ∈ [0,1], rates ≥ 0, fractions ∈ [0,1], etc.)
+- [ ] NO min_value/max_value from estimation bounds (Table 5 "Baseline range", Table 2 "Range", fitting priors, etc.)
 - [ ] Article metadata complete
 - [ ] Data source documented
 - [ ] File named correctly (`{year}_{topic}_model.json`)
