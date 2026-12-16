@@ -1,4 +1,4 @@
-from peewee import ForeignKeyField,CompositeKey, BooleanField, TextField, CharField
+from peewee import ForeignKeyField, CompositeKey, BooleanField, TextField, CharField, DoubleField
 from .base import BaseModel
 from .model import Model
 from .param import Param
@@ -12,7 +12,8 @@ class ModelParam(BaseModel):
 
     The relationship stores important information about how each parameter
     behaves within the model, including whether the relationship is linear,
-    the mathematical symbol used, and the physical meaning of the parameter.
+    the mathematical symbol used, the physical meaning of the parameter,
+    and the allowed value range.
 
     Attributes:
         model (ForeignKeyField): Reference to the associated Model.
@@ -23,6 +24,8 @@ class ModelParam(BaseModel):
             parameter's meaning in the context of the model.
         symbol (CharField): LaTeX symbol representing the parameter
             (e.g., '\\alpha', '\\omega_0', '\\pi').
+        min_value (DoubleField, optional): Minimum allowed value. None = no lower bound.
+        max_value (DoubleField, optional): Maximum allowed value. None = no upper bound.
 
     Relationships:
         - model.backref 'params': Access to all parameters of a given
@@ -42,6 +45,8 @@ class ModelParam(BaseModel):
     linear = BooleanField()
     meaning = TextField()
     symbol = CharField(max_length=100)
+    min_value = DoubleField(null=True)
+    max_value = DoubleField(null=True)
     
     class Meta:
         primary_key = CompositeKey('model', 'param')

@@ -12,8 +12,8 @@ class ParamInfoDto(ParamDto):
     that describes how the parameter behaves within the model context.
 
     It is used primarily when displaying model details, showing not just
-    which parameters a model has, but also their linearity, symbol, and
-    physical meaning specific to that model.
+    which parameters a model has, but also their linearity, symbol,
+    physical meaning, and allowed value range specific to that model.
 
     Attributes:
         name (str): Unique identifier of the parameter (inherited from BaseDto).
@@ -23,19 +23,25 @@ class ParamInfoDto(ParamDto):
             context of this model (e.g., '\\alpha', '\\omega_0').
         meaning (str): Physical or mathematical description of the
             parameter's meaning in the context of this model.
+        min_value (float, optional): Minimum allowed value. None = no lower bound.
+        max_value (float, optional): Maximum allowed value. None = no upper bound.
     """
     def __init__(self, 
-                 name:str,
+                 name: str,
                  linear: bool,
-                 symbol:str,
-                 meaning: str):
+                 symbol: str,
+                 meaning: str,
+                 min_value: float | None = None,
+                 max_value: float | None = None):
         super().__init__(name)
         self.linear = linear
         self.symbol = symbol
         self.meaning = meaning
+        self.min_value = min_value
+        self.max_value = max_value
 
     @classmethod
-    def from_entity(clc,relationship: ModelParam) -> ParamInfoDto:
+    def from_entity(cls, relationship: ModelParam) -> ParamInfoDto:
         """
         Creates an instance of ParamInfoDto from an ModelParam entity.
         
@@ -51,5 +57,7 @@ class ParamInfoDto(ParamDto):
             name=relationship.param.name,
             linear=relationship.linear,
             symbol=relationship.symbol,
-            meaning=relationship.meaning
+            meaning=relationship.meaning,
+            min_value=relationship.min_value,
+            max_value=relationship.max_value
         )

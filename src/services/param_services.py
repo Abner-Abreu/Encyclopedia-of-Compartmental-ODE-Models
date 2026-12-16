@@ -160,7 +160,9 @@ class ParamService(BaseServices):
                               paramName: str,
                               linear: bool,
                               meaning: str,
-                              symbol: str):
+                              symbol: str,
+                              min_value: float | None = None,
+                              max_value: float | None = None):
         """
         Creates a relationship between a model and a parameter with metadata.
 
@@ -177,6 +179,8 @@ class ParamService(BaseServices):
             meaning: Physical or mathematical description of the
                 parameter's meaning in the context of the model.
             symbol: LaTeX symbol representing the parameter.
+            min_value: Minimum allowed value. None = no lower bound.
+            max_value: Maximum allowed value. None = no upper bound.
 
         Returns:
             ModelParam: The created ModelParam relationship instance.
@@ -185,13 +189,20 @@ class ParamService(BaseServices):
             ValueError: If the relationship cannot be created (e.g.,
                 duplicate relationship or one of the entities does not exist).
         """
+        # Validate bounds
+        if min_value is not None and max_value is not None:
+            if min_value > max_value:
+                raise ValueError(f"min_value ({min_value}) cannot exceed max_value ({max_value})")
+
         try:
             model_param = ModelParam.create(
                 model=modelName,
                 param=paramName,
                 linear=linear,
                 meaning=meaning,
-                symbol=symbol
+                symbol=symbol,
+                min_value=min_value,
+                max_value=max_value
             )
             logger.info(f"Relation Model: {modelName} - Param: {paramName} created")
 

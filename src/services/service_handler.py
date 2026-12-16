@@ -152,7 +152,9 @@ class ServiceHandler:
                     paramName=par.name,
                     linear=par.linear,
                     meaning=par.meaning,
-                    symbol=par.symbol
+                    symbol=par.symbol,
+                    min_value=par.min_value,
+                    max_value=par.max_value
                 )
 
             logger.info(f"Model {model_info.name} created")

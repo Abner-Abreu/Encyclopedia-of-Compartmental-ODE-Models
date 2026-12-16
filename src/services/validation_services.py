@@ -3,7 +3,8 @@ import logging
 
 from dtos import (ModelInfoDto,
                   CompartmentDto,
-                  ParamDto)
+                  ParamDto,
+                  ParamInfoDto)
 
 
 logger = logging.getLogger(__name__)
@@ -106,6 +107,8 @@ class ValidationService:
             return False
         elif not self.validate_parameters_name(model_info.params):
             return False
+        elif not self.validate_parameters_bounds(model_info.params):
+            return False
 
         return True
 
@@ -145,6 +148,34 @@ class ValidationService:
             if not self.IsValidName(param.name):
                 logger.error(f"Invalid Param Name: {param.name}")
                 return False
+        return True
+
+    def validate_parameters_bounds(self, parameters: list[ParamDto]) -> bool:
+        """
+        Validates parameter bounds (min_value <= max_value) for ParamInfoDto objects.
+
+        Args:
+            parameters: List of ParamDto objects to validate.
+
+        Returns:
+            bool: True if all bounds are valid, False otherwise.
+
+        Note:
+            Only validates ParamInfoDto objects which have min_value/max_value attributes.
+            Returns False on the first invalid bound found.
+        """
+        for param in parameters:
+            # Only validate ParamInfoDto which has min_value/max_value
+            if isinstance(param, ParamInfoDto):
+                min_val = param.min_value
+                max_val = param.max_value
+                if min_val is not None and max_val is not None:
+                    if min_val > max_val:
+                        logger.error(
+                            f"Invalid bounds for parameter '{param.name}': "
+                            f"min_value ({min_val}) cannot exceed max_value ({max_val})"
+                        )
+                        return False
         return True
 
     def IsValidName(self, name: str) -> bool:

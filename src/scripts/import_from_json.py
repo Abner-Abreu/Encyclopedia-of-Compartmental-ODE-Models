@@ -109,7 +109,9 @@ class JsonImporter:
                 name=param_data.get('name', '').strip(),
                 linear=param_data.get('linear', False),
                 symbol=param_data.get('symbol', '').strip(),
-                meaning=param_data.get('meaning', '').strip()
+                meaning=param_data.get('meaning', '').strip(),
+                min_value=param_data.get('min_value'),
+                max_value=param_data.get('max_value')
             ))
         
         return ModelInfoDto(
