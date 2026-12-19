@@ -14,9 +14,11 @@ db = SqliteDatabase(DB_PATH, pragmas={
 
 def init_db():
     """
-    Initilize the conection to the database and creates tables if needed
+    Initilize the connection to the database and creates tables if needed.
+    Idempotent: safe to call multiple times.
     """
-    db.connect()
+    if db.is_closed():
+        db.connect()
     from . import (
         Model, Compartment, Param, Article, 
         Situation, Data,
