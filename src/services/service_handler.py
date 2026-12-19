@@ -1,3 +1,5 @@
+from typing import Optional, List
+
 from .article_services import ArticleService
 from .data_services import DataService
 from .model_services import ModelService
@@ -8,7 +10,11 @@ from .compartment_services import CompartmentService
 
 from database import db
 
-from dtos import ModelInfoDto
+from dtos import (
+    ModelInfoDto,
+    FiltersDto,
+    ModelDto,
+)
 import logging
 
 logger = logging.getLogger(__name__)
@@ -52,6 +58,17 @@ class ServiceHandler:
         self.situation = SituationService()
         self.validation = ValidationService()
         self.compartment = CompartmentService()
+
+    def to_list(self, filters: Optional[FiltersDto] = None) -> list:
+        """Retrieve a list of models with optional filtering.
+
+        Args:
+            filters: Optional FiltersDto containing filter criteria.
+
+        Returns:
+            A list of ModelDto objects representing the filtered models.
+        """
+        return self.model.to_list(filters=filters)
 
     def create_complete(self, model_info: ModelInfoDto) -> bool:
         """
