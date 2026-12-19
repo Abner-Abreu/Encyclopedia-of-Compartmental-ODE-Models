@@ -1,0 +1,73 @@
+# CLI-001: Tasks
+
+## Phase 0: Foundation & Contract Definition
+
+- [ ] 0.1 Create `specs/CLI-001/requirements.md` — CLI specification
+- [ ] 0.2 Create `specs/CLI-001/design.md` — architecture and module structure
+- [ ] 0.3 Create `specs/CLI-001/tasks.md` — this file
+- [ ] 0.3 Create `src/cli/__init__.py` — CLI package init
+- [ ] 0.4 Create `src/cli/main.py` — Click entry point with global flags
+- [ ] 0.5 Create `src/cli/config.py` — CLI configuration (paths, defaults)
+- [ ] 0.6 Create `src/cli/errors.py` — custom CLI exceptions with error codes
+- [ ] 0.7 Create `src/cli/commands/__init__.py` — commands package
+- [ ] 0.8 Create `src/cli/renderers/__init__.py` — renderers package
+- [ ] 0.9 Create `src/cli/validators/__init__.py` — validators package
+- [ ] 0.10 Update `requirements.txt` with click, rich, pydantic
+- [ ] 0.11 Verify scaffold: `python -m src.cli.main --help` runs
+
+## Phase 1: Core Commands & Database Layer
+
+- [ ] 1.1 Create `src/cli/commands/add.py` — model creation command
+- [ ] 1.2 Create `src/cli/commands/list.py` — model listing command
+- [ ] 1.3 Create `src/cli/commands/view.py` — model detail command
+- [ ] 1.4 Create `src/cli/commands/delete.py` — model deletion command
+- [ ] 1.5 Review `src/database/` models for CLI-friendly queries
+- [ ] 1.6 Add search indexes if needed
+- [ ] 1.7 Write unit tests for CRUD commands (in-memory SQLite)
+- [ ] 1.8 Verify: all CRUD operations work via CLI
+
+## Phase 2: Import/Export & Search
+
+- [ ] 2.1 Create `src/cli/commands/search.py` — search command
+- [ ] 2.2 Create `src/cli/commands/import_.py` — JSON import command
+- [ ] 2.3 Create `src/cli/commands/export.py` — JSON export command
+- [ ] 2.4 Reuse existing `src/scripts/import_from_json.py` logic
+- [ ] 1.5 Add database migration for new indexes (if any)
+- [ ] 2.6 Write integration tests (testcontainers SQLite)
+- [ ] 2.7 Verify: import/export round-trip preserves data
+
+## Phase 3: Dual-Interface Rendering
+
+- [ ] 3.1 Create `src/cli/renderers/human.py` — rich tables, colors
+- [ ] 3.2 Create `src/cli/renderers/json.py` — structured JSON output
+- [ ] 3.3 Add `--format` flag to every command
+- [ ] 3.4 Verify: every command produces valid JSON in `--format json`
+
+## Phase 4: AI Agent Optimizations
+
+- [ ] 4.1 Add `--dry-run` flag to mutating commands
+- [ ] 4.2 Add `--confirm-auto` flag to skip confirmations
+- [ ] 4.3 Add `--help-json` for machine-readable command discovery
+- [ ] 4.4 Add shell completion scripts (bash, zsh, fish, PowerShell)
+- [ ] 4.5 Verify: AI agent can complete full workflow using JSON only
+
+## Phase 5: Packaging, Docs & Polish
+
+- [ ] 5.1 Update `pyproject.toml` / `setup.cfg` with CLI entry point
+- [ ] 5.2 Create `docs/cli_usage.md` — human tutorial
+- [ ] 5.3 Create `docs/cli_ai_agent.md` — AI agent integration guide
+- [ ] 5.4 Update `AGENTS.md` with CLI agent instructions
+- [ ] 5.5 Run full test suite + `pip-audit` + linting
+- [ ] 5.6 Final review and merge
+
+## Verification Checklist
+
+- [ ] `encyclopedia --help` displays all commands
+- [ ] `encyclopedia list --format json` returns valid JSON
+- [ ] `encyclopedia add --json '...'` works non-interactively
+- [ ] `encyclopedia delete <name> --confirm-auto` works
+- [ ] `encyclopedia import data/model.json` works
+- [ ] `encyclopedia export --output backup.json` works
+- [ ] Unit coverage ≥ 90%
+- [ ] Integration coverage ≥ 70%
+- [ ] `pytest` and `pip-audit` pass
