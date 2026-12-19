@@ -14,7 +14,8 @@ Stack: Peewee (ORM), Sympy (symbolic). Architecture: Clean Architecture. License
 - src/gui/ — graphical user interface
 - src/services/ — business logic
 - src/scripts/ — I/O automations
-- src/main.py — entry point
+- src/cli/ — command line interface (Click-based, dual human/AI interface)
+- src/main.py — entry point (GUI)
 - tests/unit/ — unit tests
 - tests/integration/ — integration tests
 - data/ — example datasets (read-only) + generated model JSONs
