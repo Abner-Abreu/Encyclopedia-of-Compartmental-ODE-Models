@@ -2,10 +2,7 @@
 
 ## Project Overview
 
-Desktop application (Python 3.14+) for managing compartmental ODE models
-with their parameters, compartments, and associated scientific literature.
-Goal: store and process models for Symbolic Regression (classic and ML).
-Stack: Peewee (ORM), Sympy (symbolic). Architecture: Clean Architecture. License: MIT.
+Desktop application (Python 3.14+) for managing compartmental ODE models, their parameters, compartments, and associated scientific literature. The project stores and processes ODE models to support Symbolic Regression, both classic and ML-based. It provides both a graphical user interface (GUI) and a command-line interface (CLI).
 
 ## Repository Structure
 
@@ -53,8 +50,9 @@ Stack: Peewee (ORM), Sympy (symbolic). Architecture: Clean Architecture. License
 ## Testing
 
 - Naming: `test_<unit>_<scenario>_<expected>`.
+- File suffix: append `_unit` to test files in `tests/unit/` and `_integration` to test files in `tests/integration/` (e.g. `test_cli_add_unit.py`, `test_cli_add_integration.py`).
 - Minimum coverage: unit >=90%, integration >=70%.
-- tests/unit uses in-memory SQLite; tests/integration uses testcontainers.
+- tests/unit uses in-memory SQLite; tests/integration uses temporary SQLite fixtures (conftest).
 - Before commit: pytest + pip-audit must pass.
 
 ## Guardrails (Never do)
@@ -87,3 +85,38 @@ Stack: Peewee (ORM), Sympy (symbolic). Architecture: Clean Architecture. License
   - Usage: Follow the skill's process to extract models from PDFs and create JSON in `data/`
   - Output: One JSON per article named `{year}_{topic}_model.json`
   - Validates: JSON structure only (no database import required)
+
+## CLI Agent Instructions
+
+The CLI (`src/cli/`) provides a dual-interface (human + JSON) for managing ODE models.
+AI agents should use `--format json` for all interactions.
+
+For a complete AI agent integration guide, see `docs/cli_ai_agent.md`.
+
+### Key commands for agents
+
+| Command | Purpose | Key flags |
+| --------- | --------- | ----------- |
+| `encyclopedia --help-json` | Discover commands and parameters | None |
+| `encyclopedia add --json '...'` | Create a model non-interactively | `--json`, `--dry-run`, `--confirm-auto` |
+| `encyclopedia list --format json` | List models with filters | `--name-contains`, `--parameter-contains`, `--compartment-contains`, `--situation-contains`, `--article-contains`, `--all-linear`, `--page`, `--limit` |
+| `encyclopedia view <name> --format json` | View full model details | None |
+| `encyclopedia delete <name> --confirm-auto --format json` | Delete a model | `--confirm-auto`, `--dry-run` |
+| `encyclopedia search ... --format json` | Search models | Same filters as `list` |
+| `encyclopedia import <file> --format json` | Import models from JSON | `--dry-run` |
+| `encyclopedia export --output <file> --format json` | Export all models | `--output` / `-o` |
+
+### Output schema
+
+All commands return JSON with `meta`, `data`, and `errors` keys. Check the
+process exit code: 0=success, 1=error, 2=validation, 3=not found.
+
+### Global flags (place before subcommand)
+
+`--format json`, `--db-path`, `--verbose`, `--quiet`, `--config`, `--help-json`
+
+### Validation
+
+Model names must be snake_case, 8–100 chars. Compartment/parameter names also
+8–100 chars. Dates must be ISO (YYYY-MM-DD). `min_value` ≤ `max_value`.
+Compartments and params arrays must be non-empty.

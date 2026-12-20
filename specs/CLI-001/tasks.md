@@ -53,21 +53,21 @@
 
 ## Phase 5: Packaging, Docs & Polish
 
-- [ ] 5.1 Update `pyproject.toml` / `setup.cfg` with CLI entry point
+- [x] 5.1 Update `pyproject.toml` / `setup.cfg` with CLI entry point
 - [x] 5.2 Create `docs/cli_usage.md` — human tutorial
-- [ ] 5.3 Create `docs/cli_ai_agent.md` — AI agent integration guide
-- [ ] 5.4 Update `AGENTS.md` with CLI agent instructions
-- [ ] 5.5 Run full test suite + `pip-audit` + linting
-- [ ] 5.6 Final review and merge
+- [x] 5.3 Create `docs/cli_ai_agent.md` — AI agent integration guide
+- [x] 5.4 Update `AGENTS.md` with CLI agent instructions
+- [x] 5.5 Run full test suite + `pip-audit` + linting
+- [x] 5.6 Final review and merge
 
 ## Verification Checklist
 
-- [ ] `encyclopedia --help` displays all commands
-- [ ] `encyclopedia list --format json` returns valid JSON
-- [ ] `encyclopedia add --json '...'` works non-interactively
-- [ ] `encyclopedia delete <name> --confirm-auto` works
-- [ ] `encyclopedia import data/model.json` works
-- [ ] `encyclopedia export --output backup.json` works
-- [ ] Unit coverage ≥ 90%
-- [ ] Integration coverage ≥ 70%
-- [ ] `pytest` and `pip-audit` pass
+- [x] `encyclopedia --help` displays all commands
+- [x] `encyclopedia list --format json` returns valid JSON
+- [x] `encyclopedia add --json '...'` works non-interactively
+- [x] `encyclopedia delete <name> --confirm-auto` works
+- [x] `encyclopedia import data/model.json` works
+- [x] `encyclopedia export --output backup.json` works
+- [x] Unit coverage ≥ 90% (97% achieved)
+- [x] Integration coverage ≥ 70% (97% achieved)
+- [x] `pytest` and `pip-audit` pass (197 tests passed, no vulnerabilities)
