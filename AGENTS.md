@@ -53,8 +53,9 @@ Stack: Peewee (ORM), Sympy (symbolic). Architecture: Clean Architecture. License
 ## Testing
 
 - Naming: `test_<unit>_<scenario>_<expected>`.
+- File suffix: append `_unit` to test files in `tests/unit/` and `_integration` to test files in `tests/integration/` (e.g. `test_cli_add_unit.py`, `test_cli_add_integration.py`).
 - Minimum coverage: unit >=90%, integration >=70%.
-- tests/unit uses in-memory SQLite; tests/integration uses testcontainers.
+- tests/unit uses in-memory SQLite; tests/integration uses temporary SQLite fixtures (conftest).
 - Before commit: pytest + pip-audit must pass.
 
 ## Guardrails (Never do)
@@ -98,7 +99,7 @@ For a complete AI agent integration guide, see `docs/cli_ai_agent.md`.
 ### Key commands for agents
 
 | Command | Purpose | Key flags |
-|---------|---------|-----------|
+| --------- | --------- | ----------- |
 | `encyclopedia --help-json` | Discover commands and parameters | None |
 | `encyclopedia add --json '...'` | Create a model non-interactively | `--json`, `--dry-run`, `--confirm-auto` |
 | `encyclopedia list --format json` | List models with filters | `--name-contains`, `--parameter-contains`, `--compartment-contains`, `--situation-contains`, `--article-contains`, `--all-linear`, `--page`, `--limit` |
@@ -122,4 +123,3 @@ process exit code: 0=success, 1=error, 2=validation, 3=not found.
 Model names must be snake_case, 8–100 chars. Compartment/parameter names also
 8–100 chars. Dates must be ISO (YYYY-MM-DD). `min_value` ≤ `max_value`.
 Compartments and params arrays must be non-empty.
-
