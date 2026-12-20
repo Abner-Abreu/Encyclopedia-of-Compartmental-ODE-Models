@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=61.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "encyclopedia-ode-models"
+version = "0.1.0"
+description = "CLI for managing compartmental ODE models with parameters, compartments, and scientific literature."
+readme = "README.md"
+requires-python = ">=3.14"
+license = { text = "MIT" }
+authors = [
+    { name = "Abner Alexandro Abreu Tamayo" },
+]
+dependencies = [
+    "peewee>=4.1.2",
+    "platformdirs>=4.11.0",
+    "click>=8.1.0",
+    "rich>=13.0.0",
+    "pydantic>=2.0.0",
+]
+
+[project.scripts]
+encyclopedia = "src.cli.main:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["src/*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+addopts = "-v"
