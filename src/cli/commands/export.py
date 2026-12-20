@@ -2,7 +2,7 @@
 
 from pathlib import Path
 from typing import Any, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 import json as _json
 
 import click
@@ -28,7 +28,7 @@ def export_cmd(obj: Any, output: Path) -> None:
     service = ServiceHandler()
 
     try:
-        models = service.to_list()
+        model_dtos = service.to_list()
     except Exception as exc:
         raise CLIError(
             f"Failed to retrieve models for export: {exc}",
@@ -36,26 +36,35 @@ def export_cmd(obj: Any, output: Path) -> None:
         )
 
     export_data = {
-        "exported_at": datetime.utcnow().isoformat() + "Z",
-        "total_models": len(models),
+        "exported_at": datetime.now(timezone.utc).isoformat() + "Z",
+        "total_models": len(model_dtos),
         "models": [],
     }
 
-    for model_dto in models:
+    for model_dto in model_dtos:
+        # get_all returns the full ModelInfoDto with compartments and params
+        try:
+            info = service.get_all(model_dto.name)
+        except Exception as exc:
+            raise CLIError(
+                f"Failed to retrieve details for model '{model_dto.name}': {exc}",
+                verbose_detail=str(exc),
+            )
+
         model_dict = {
-            "name": model_dto.name,
+            "name": info.name,
             "situation": {
-                "name": model_dto.situation.name,
-                "description": model_dto.situation.description,
+                "name": info.situation.name,
+                "description": info.situation.description,
             },
             "article": {
-                "name": model_dto.article.name,
-                "author": model_dto.article.author,
-                "date": str(model_dto.article.date),
+                "name": info.article.name,
+                "author": info.article.author,
+                "date": str(info.article.date),
             },
             "compartments": [
                 {"name": c.name, "expression": c.expression}
-                for c in model_dto.compartments
+                for c in info.compartments
             ],
             "params": [
                 {
@@ -63,16 +72,18 @@ def export_cmd(obj: Any, output: Path) -> None:
                     "linear": p.linear,
                     "symbol": p.symbol,
                     "meaning": p.meaning,
+                    "min_value": p.min_value,
+                    "max_value": p.max_value,
                 }
-                for p in model_dto.params
+                for p in info.params
             ],
         }
-        if model_dto.data:
+        if info.data:
             model_dict["data"] = {
-                "name": model_dto.data.name,
-                "place": model_dto.data.place,
-                "date": str(model_dto.data.date),
-                "source": model_dto.data.source,
+                "name": info.data.name,
+                "place": info.data.place,
+                "date": str(info.data.date),
+                "source": info.data.source,
             }
         export_data["models"].append(model_dict)
 
@@ -88,10 +99,10 @@ def export_cmd(obj: Any, output: Path) -> None:
     if obj.format == "json":
         render_json_success(
             command="export",
-            data={"file": str(output), "models_exported": len(models)},
+            data={"file": str(output), "models_exported": len(model_dtos)},
         )
     else:
-        render_export_success(output, len(models))
+        render_export_success(output, len(model_dtos))
 
 
 __all__ = ["export_cmd"]
