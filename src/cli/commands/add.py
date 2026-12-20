@@ -91,8 +91,16 @@ def add_cmd(obj: Any, json_input: Optional[str], dry_run: bool, confirm_auto: bo
         model_info = _interactive_add(confirm_auto=confirm_auto)
 
     if dry_run:
-        click.echo("[DRY-RUN] Model would be created (not persisted):")
-        click.echo(f"  Name: {model_info.name}")
+        if obj.format == "json":
+            from src.cli.renderers.json import render_json_success
+
+            render_json_success(
+                command="add",
+                data={"name": model_info.name, "status": "validated", "dry_run": True},
+            )
+        else:
+            click.echo("[DRY-RUN] Model would be created (not persisted):")
+            click.echo(f"  Name: {model_info.name}")
         return
 
     try:
