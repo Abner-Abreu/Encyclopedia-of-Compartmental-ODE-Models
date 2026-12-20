@@ -28,13 +28,13 @@
 
 ## Phase 2: Import/Export & Search
 
-- [ ] 2.1 Create `src/cli/commands/search.py` — search command
-- [ ] 2.2 Create `src/cli/commands/import_.py` — JSON import command
-- [ ] 2.3 Create `src/cli/commands/export.py` — JSON export command
-- [ ] 2.4 Reuse existing `src/scripts/import_from_json.py` logic
-- [ ] 1.5 Add database migration for new indexes (if any)
-- [ ] 2.6 Write integration tests (testcontainers SQLite)
-- [ ] 2.7 Verify: import/export round-trip preserves data
+- [x] 2.1 Create `src/cli/commands/search.py` — search command
+- [x] 2.2 Create `src/cli/commands/import_.py` — JSON import command
+- [x] 2.3 Create `src/cli/commands/export.py` — JSON export command
+- [x] 2.4 Reuse existing `src/scripts/import_from_json.py` logic
+- [x] 1.5 Add database migration for new indexes (if any)
+- [x] 2.6 Write integration tests (testcontainers SQLite)
+- [x] 2.7 Verify: import/export round-trip preserves data
 
 ## Phase 3: Dual-Interface Rendering
 
