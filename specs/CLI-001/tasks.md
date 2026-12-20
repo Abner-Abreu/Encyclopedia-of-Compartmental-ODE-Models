@@ -38,10 +38,10 @@
 
 ## Phase 3: Dual-Interface Rendering
 
-- [ ] 3.1 Create `src/cli/renderers/human.py` — rich tables, colors
-- [ ] 3.2 Create `src/cli/renderers/json.py` — structured JSON output
-- [ ] 3.3 Add `--format` flag to every command
-- [ ] 3.4 Verify: every command produces valid JSON in `--format json`
+- [x] 3.1 Create `src/cli/renderers/human.py` — rich tables, colors
+- [x] 3.2 Create `src/cli/renderers/json.py` — structured JSON output
+- [x] 3.3 Add `--format` flag to every command
+- [x] 3.4 Verify: every command produces valid JSON in `--format json`
 
 ## Phase 4: AI Agent Optimizations
 
