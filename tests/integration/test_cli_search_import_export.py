@@ -577,3 +577,151 @@ def test_human_format_all_commands(runner):
     )
     assert result.exit_code == 0, result.output
     assert "model_beta_02" in result.output
+
+
+# ---------------------------------------------------------------------------
+# Phase 4: AI Agent Optimizations verification
+# ---------------------------------------------------------------------------
+
+def test_help_json_output(runner):
+    """--help-json outputs machine-readable command discovery."""
+    result = runner.invoke(cli, ["--help-json"])
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert "command" in output
+    assert output["command"] == "encyclopedia"
+    assert "commands" in output
+    assert "add" in output["commands"]
+    assert "list" in output["commands"]
+    assert "view" in output["commands"]
+    assert "delete" in output["commands"]
+    assert "search" in output["commands"]
+    assert "import" in output["commands"]
+    assert "export" in output["commands"]
+    # Each command should have help text and params
+    assert "help" in output["commands"]["add"]
+    assert "params" in output["commands"]["add"]
+    param_names = [p["name"] for p in output["commands"]["add"]["params"]]
+    assert "json_input" in param_names or "json" in param_names
+    assert "dry_run" in param_names or "dry-run" in param_names
+
+
+def test_dry_run_delete_json(runner):
+    """delete --dry-run validates without persisting (JSON output)."""
+    _invoke_add(runner, MODEL_A_JSON)
+
+    result = runner.invoke(
+        cli, ["--format", "json", "delete", "model_alpha_01", "--dry-run"]
+    )
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["data"]["dry_run"] is True
+    assert output["data"]["name"] == "model_alpha_01"
+
+    # Verify model still exists (not persisted)
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 1
+
+
+def test_dry_run_add_json(runner):
+    """add --dry-run validates without persisting (JSON output)."""
+    result = runner.invoke(
+        cli, ["--format", "json", "add", "--json", MODEL_A_JSON, "--dry-run"]
+    )
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["data"]["name"] == "model_alpha_01"
+
+    # Verify model was NOT persisted
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 0
+
+
+def test_confirm_auto_delete_json(runner):
+    """delete --confirm-auto skips confirmation (JSON output)."""
+    _invoke_add(runner, MODEL_A_JSON)
+
+    result = runner.invoke(
+        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
+    )
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["data"]["status"] == "deleted"
+
+    # Verify model is gone
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 0
+
+
+def test_ai_agent_full_workflow_json_only(runner, tmp_path):
+    """AI agent can complete a full workflow using JSON output only.
+
+    Workflow:
+      1. add --json (non-interactive creation)
+      2. list --format json (discovery)
+      3. view --format json (inspect details)
+      4. export --output file --format json (backup)
+      5. import file --format json (restore)
+      6. delete --confirm-auto --format json (cleanup)
+    """
+    # Step 1: Add a model via JSON
+    result = runner.invoke(
+        cli, ["--format", "json", "add", "--json", MODEL_A_JSON]
+    )
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["data"]["status"] == "created"
+
+    # Step 2: List models via JSON
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_alpha_01"
+
+    # Step 3: View model details via JSON
+    result = runner.invoke(
+        cli, ["--format", "json", "view", "model_alpha_01"]
+    )
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["data"]["name"] == "model_alpha_01"
+    assert output["data"]["article"]["name"] == "art_alpha"
+
+    # Step 4: Export via JSON
+    export_file = tmp_path / "ai_workflow.json"
+    result = runner.invoke(
+        cli, ["--format", "json", "export", "--output", str(export_file)]
+    )
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert output["data"]["models_exported"] == 1
+
+    # Step 5: Delete and re-import (round-trip)
+    result = runner.invoke(
+        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
+    )
+    assert result.exit_code == 0, result.output
+
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 0
+
+    result = runner.invoke(
+        cli, ["--format", "json", "import", str(export_file)]
+    )
+    assert result.exit_code == 0, result.output
+
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_alpha_01"
+
+    # Step 6: Cleanup
+    result = runner.invoke(
+        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
+    )
+    assert result.exit_code == 0, result.output
