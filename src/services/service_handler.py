@@ -70,6 +70,49 @@ class ServiceHandler:
         """
         return self.model.to_list(filters=filters)
 
+    def get_by_id(self, name: str):
+        """Retrieve a model by its unique identifier.
+
+        Args:
+            name: The unique identifier of the model to retrieve.
+
+        Returns:
+            Model: The Model instance matching the given name.
+
+        Raises:
+            ValueError: If no model is found with the given name.
+        """
+        return self.model.get_by_id(name)
+
+    def get_all(self, name: str) -> ModelInfoDto:
+        """Retrieve complete information about a model.
+
+        Args:
+            name: The unique identifier of the model.
+
+        Returns:
+            ModelInfoDto: A DTO containing all model data and its
+                associated relationships.
+
+        Raises:
+            ValueError: If no model is found with the given name.
+        """
+        return self.model.get_all(name)
+
+    def delete(self, name: str) -> bool:
+        """Delete a model and all its relationships.
+
+        Args:
+            name: The unique identifier of the model to delete.
+
+        Returns:
+            bool: True if the model was successfully deleted.
+
+        Raises:
+            ValueError: If no model is found with the given name.
+        """
+        return self.model.delete(name)
+
     def create_complete(self, model_info: ModelInfoDto) -> bool:
         """
         Creates a complete model with all its associated entities.
@@ -137,7 +180,7 @@ class ServiceHandler:
                 self.model.create(name=model_info.name,
                                   situation=model_info.situation.name,
                                   article=model_info.article.name,
-                                  data=model_info.data.name)
+                                  data=model_info.data.name if model_info.data else None)
             except Exception:
                 logger.error(f"Model {model_info.name} already exists")
                 return False
