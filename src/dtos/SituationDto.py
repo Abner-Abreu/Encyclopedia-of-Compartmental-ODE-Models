@@ -1,10 +1,10 @@
-from .BaseDto import BaseDto
-
 from database import Situation
 
+from .BaseDto import BaseDto
+
+
 class SituationDto(BaseDto):
-    """
-    Data Transfer Object for Situation entities.
+    """Data Transfer Object for Situation entities.
 
     This DTO encapsulates the data of a Situation entity for transfer
     between the service layer and the presentation layer (UI).
@@ -12,26 +12,23 @@ class SituationDto(BaseDto):
     Attributes:
         name (str): Unique identifier of the data.
         description (str): Description of the situation
+
     """
-    def __init__(self, 
-                 name:str,
-                 description:str = None):
+
+    def __init__(self, name: str, description: str = None):
         super().__init__(name)
         self.description = description
 
     @classmethod
     def from_entity(clc, situation: Situation) -> SituationDto:
-        """
-        Creates an instance of SituationDto from an Situation entity.
-        
+        """Creates an instance of SituationDto from an Situation entity.
+
         Args:
-            situation (Situation): Situation entity from which information 
+            situation (Situation): Situation entity from which information
             would be obtained.
-        
+
         Returns:
             SituationDto: Dto with full information about the situation.
+
         """
-        return SituationDto(
-            name=situation.name,
-            description=situation.description
-        )
+        return SituationDto(name=situation.name, description=situation.description)

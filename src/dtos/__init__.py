@@ -1,15 +1,21 @@
 from .ArticleDto import ArticleDto
 from .CompartmentDto import CompartmentDto
 from .DataDto import DataDto
+from .FiltersDto import FiltersDto
 from .ModelDto import ModelDto
 from .ModelInfoDto import ModelInfoDto
 from .ParamDto import ParamDto
-from .SituationDto import SituationDto
-from .FiltersDto import FiltersDto
 from .ParamInfoDto import ParamInfoDto
+from .SituationDto import SituationDto
 
-__all__ = ['ArticleDto', 'CompartmentDto',
-           'DataDto', 'ModelDto', 
-           'ModelInfoDto', 'ParamDto',
-           'SituationDto', 'FiltersDto',
-           'ParamInfoDto']
+__all__ = [
+    "ArticleDto",
+    "CompartmentDto",
+    "DataDto",
+    "FiltersDto",
+    "ModelDto",
+    "ModelInfoDto",
+    "ParamDto",
+    "ParamInfoDto",
+    "SituationDto",
+]

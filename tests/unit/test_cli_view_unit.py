@@ -15,23 +15,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -103,13 +103,12 @@ def _invoke(runner, args):
 # view command: human format
 # ---------------------------------------------------------------------------
 
+
 def test_view_human_format(runner):
     """View with human format renders human output (line 37)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    result = _invoke(
-        runner, ["--format", "human", "view", "test_model_01"]
-    )
+    result = _invoke(runner, ["--format", "human", "view", "test_model_01"])
     assert result.exit_code == 0, result.output
     assert "test_model_01" in result.output
 
@@ -117,6 +116,7 @@ def test_view_human_format(runner):
 # ---------------------------------------------------------------------------
 # view command: service error (non-ValueError)
 # ---------------------------------------------------------------------------
+
 
 def test_view_service_error(monkeypatch, runner):
     """service.get_all raising a non-ValueError triggers CLIError (lines 28-29)."""
@@ -130,9 +130,7 @@ def test_view_service_error(monkeypatch, runner):
         mock_get_all,
     )
 
-    result = _invoke(
-        runner, ["--format", "json", "view", "test_model_01"]
-    )
+    result = _invoke(runner, ["--format", "json", "view", "test_model_01"])
     assert result.exit_code != 0
     output = json.loads(result.output)
     assert output["errors"]["error_code"] == "CLI_ERROR"

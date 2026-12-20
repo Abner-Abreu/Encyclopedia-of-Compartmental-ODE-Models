@@ -4,7 +4,6 @@ Exercises the main CLI group's behavior when invoked without a subcommand,
 and the handle_error function for JSON and human error rendering.
 """
 
-import json
 import sys
 from pathlib import Path
 
@@ -13,19 +12,19 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli, handle_error  # noqa: E402
-from src.cli.errors import ValidationError, NotFoundError  # noqa: E402
+from database.database_config import db
+from src.cli.errors import NotFoundError, ValidationError
+from src.cli.main import cli, handle_error
 
 
 @pytest.fixture(autouse=True)
@@ -86,6 +85,7 @@ def runner():
 # ---------------------------------------------------------------------------
 # main / group: no-subcommand, error rendering, handle_error
 # ---------------------------------------------------------------------------
+
 
 def test_main_no_subcommand_prints_help(runner):
     """Invoking the CLI with no subcommand prints the help text."""

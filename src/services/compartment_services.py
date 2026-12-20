@@ -1,22 +1,17 @@
+import logging
+
 from peewee import DoesNotExist, IntegrityError
 
-from database import (Model,
-                      Compartment,
-                      ModelCompartment,
-                      db)
-
-from dtos import (CompartmentDto,
-                  ModelDto)
-
-import logging
+from database import Compartment, Model, ModelCompartment, db
+from dtos import CompartmentDto, ModelDto
 
 from .base_services import BaseServices
 
 logger = logging.getLogger(__name__)
 
+
 class CompartmentService(BaseServices):
-    """
-    Service class for managing Compartment entities and their relationships.
+    """Service class for managing Compartment entities and their relationships.
 
     This service provides CRUD operations for Compartment entities as well as
     methods for managing the relationships between compartments
@@ -24,8 +19,7 @@ class CompartmentService(BaseServices):
     """
 
     def create(self, name: str):
-        """
-        Creates a new compartment.
+        """Creates a new compartment.
 
         Args:
             name: Unique identifier of the compartment (primary key).
@@ -35,6 +29,7 @@ class CompartmentService(BaseServices):
 
         Raises:
             ValueError: If a compartment with the same name already exists.
+
         """
         try:
             compartment = Compartment.create(name=name)
@@ -47,8 +42,7 @@ class CompartmentService(BaseServices):
             raise ValueError(f"A Compartment with name '{name}' already exists")
 
     def get_by_id(self, name: str) -> Compartment:
-        """
-        Retrieves a compartment by its unique identifier.
+        """Retrieves a compartment by its unique identifier.
 
         Args:
             name: The unique identifier of the compartment to retrieve.
@@ -58,6 +52,7 @@ class CompartmentService(BaseServices):
 
         Raises:
             ValueError: If no compartment is found with the given name.
+
         """
         try:
             return Compartment.get_by_id(name)
@@ -66,14 +61,14 @@ class CompartmentService(BaseServices):
             raise ValueError(f"Compartment {name} not found")
 
     def to_list(self) -> list[CompartmentDto]:
-        """
-        Retrieves a list of all compartments in the system.
+        """Retrieves a list of all compartments in the system.
 
         The compartments are ordered alphabetically by name (ascending).
 
         Returns:
             list[CompartmentDto]: A list of CompartmentDto objects representing
                 all compartments in the system.
+
         """
         query = ModelCompartment.select()
         query = query.order_by(ModelCompartment.compartment.asc())
@@ -85,20 +80,19 @@ class CompartmentService(BaseServices):
         return result
 
     def update(self):
-        """
-        Updates an existing compartment.
+        """Updates an existing compartment.
 
         This method is currently not implemented and serves as a placeholder
         for future functionality.
 
         Returns:
             None: This method is not yet implemented.
+
         """
         return
 
     def delete(self, name: str) -> bool:
-        """
-        Deletes a compartment and removes all its relationships.
+        """Deletes a compartment and removes all its relationships.
 
         This method deletes the compartment with the given name and automatically
         removes all associated entries from the ModelCompartment junction table
@@ -118,14 +112,13 @@ class CompartmentService(BaseServices):
             This method uses db.atomic() to ensure the operation is
             atomic. If any part of the operation fails, the entire
             transaction is rolled back.
+
         """
         compartment = self.get_by_id(name)
 
         with db.atomic():
             # Delete all relationships first
-            ModelCompartment.delete().where(
-                ModelCompartment.compartment == compartment
-            ).execute()
+            ModelCompartment.delete().where(ModelCompartment.compartment == compartment).execute()
 
             # Delete the compartment itself
             compartment.delete_instance()
@@ -134,8 +127,7 @@ class CompartmentService(BaseServices):
         return True
 
     def get_models(self, name: str) -> list[ModelDto]:
-        """
-        Retrieves all models associated with a specific compartment.
+        """Retrieves all models associated with a specific compartment.
 
         Args:
             name: The unique identifier of the compartment.
@@ -146,25 +138,24 @@ class CompartmentService(BaseServices):
 
         Raises:
             ValueError: If no compartment is found with the given name.
+
         """
         compartment = self.get_by_id(name)
 
-        query = (ModelCompartment
-                 .select(ModelCompartment, Model)
-                 .join(Model)
-                 .where(ModelCompartment.compartment == compartment))
+        query = (
+            ModelCompartment.select(ModelCompartment, Model)
+            .join(Model)
+            .where(ModelCompartment.compartment == compartment)
+        )
 
         result = list()
         for res in query:
             result.append(ModelDto.from_entity(res.model))
-        
+
         return result
 
-    def set_relation_to_model(self, modelName: str, 
-                              compartmentName: str,
-                              expression: str):
-        """
-        Creates a relationship between a model and a compartment.
+    def set_relation_to_model(self, modelName: str, compartmentName: str, expression: str):
+        """Creates a relationship between a model and a compartment.
 
         This method adds an entry to the ModelCompartment junction table,
         establishing a relationship between the specified
@@ -180,17 +171,20 @@ class CompartmentService(BaseServices):
         Raises:
             ValueError: If the relationship cannot be created (e.g.,
                 duplicate relationship or one of the entities does not exist).
+
         """
         try:
             model_compartment = ModelCompartment.create(
-                model=modelName,
-                compartment=compartmentName,
-                expression=expression
+                model=modelName, compartment=compartmentName, expression=expression
             )
             logger.info(f"Relation Model: {modelName} - Compartment: {compartmentName} created")
 
             return model_compartment
 
         except IntegrityError as e:
-            logger.error(f"Error when creating relation Model: {modelName} - Compartment: {compartmentName}: {e}")
-            raise ValueError(f"A relation Model: {modelName} - Compartment: {compartmentName} cannot be created")
+            logger.error(
+                f"Error when creating relation Model: {modelName} - Compartment: {compartmentName}: {e}"
+            )
+            raise ValueError(
+                f"A relation Model: {modelName} - Compartment: {compartmentName} cannot be created"
+            )

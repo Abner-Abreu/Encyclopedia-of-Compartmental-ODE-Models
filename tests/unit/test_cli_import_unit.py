@@ -5,9 +5,9 @@ and human format output.
 """
 
 import json
+import os
 import sys
 import tempfile
-import os
 from pathlib import Path
 
 import pytest
@@ -16,23 +16,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -96,9 +96,7 @@ IMPORT_DATA_VALID = {
                 "author": "Author One",
                 "date": "2024-01-01",
             },
-            "compartments": [
-                {"name": "comp_import_1", "expression": "dC/dt = -k*C"}
-            ],
+            "compartments": [{"name": "comp_import_1", "expression": "dC/dt = -k*C"}],
             "params": [
                 {
                     "name": "param_import_1",
@@ -130,6 +128,7 @@ def _invoke(runner, args):
 # ---------------------------------------------------------------------------
 # import command: valid import
 # ---------------------------------------------------------------------------
+
 
 def test_import_json_valid(runner):
     """Importing a valid JSON file imports models (lines 77-95)."""
@@ -164,6 +163,7 @@ def test_import_human_format(runner):
 # import command: dry-run
 # ---------------------------------------------------------------------------
 
+
 def test_import_dry_run_json(runner):
     """Dry-run import validates without persisting (lines 41-75)."""
     path = _write_temp_file(json.dumps(IMPORT_DATA_VALID))
@@ -197,6 +197,7 @@ def test_import_dry_run_human(runner):
 # ---------------------------------------------------------------------------
 # import command: dry-run validation failures
 # ---------------------------------------------------------------------------
+
 
 def test_import_dry_run_missing_models_key(runner):
     """Dry-run without 'models' key raises ImportError (lines 45-49)."""
@@ -248,6 +249,7 @@ def test_import_dry_run_model_missing_name(runner):
 # ---------------------------------------------------------------------------
 # import command: invalid file
 # ---------------------------------------------------------------------------
+
 
 def test_import_invalid_json_file(runner):
     """Importing an invalid JSON file raises ImportError (lines 29-36)."""

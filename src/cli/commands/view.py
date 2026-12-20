@@ -12,9 +12,9 @@ from src.cli.errors import CLIError, NotFoundError
 @click.pass_obj
 def view_cmd(obj: Any, name: str) -> None:
     """View full details of a model."""
-    from src.services import ServiceHandler
     from src.cli.renderers.human import render_view_human
     from src.cli.renderers.json import render_json_view
+    from src.services import ServiceHandler
 
     service = ServiceHandler()
 

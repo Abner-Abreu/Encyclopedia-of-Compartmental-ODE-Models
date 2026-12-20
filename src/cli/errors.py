@@ -5,8 +5,6 @@ that map to CLI exit codes. All exceptions carry a human-readable
 message and an optional verbose detail for debugging.
 """
 
-from typing import Optional
-
 
 class CLIError(Exception):
     """Base exception for CLI errors.
@@ -15,6 +13,7 @@ class CLIError(Exception):
         message: Human-readable error message.
         error_code: Machine-readable error code (e.g., "CLI_ERROR").
         verbose_detail: Optional detailed information for debugging.
+
     """
 
     error_code: str = "CLI_ERROR"
@@ -22,8 +21,8 @@ class CLIError(Exception):
     def __init__(
         self,
         message: str,
-        error_code: Optional[str] = None,
-        verbose_detail: Optional[str] = None,
+        error_code: str | None = None,
+        verbose_detail: str | None = None,
     ) -> None:
         super().__init__(message)
         self.message = message

@@ -1,11 +1,19 @@
-from peewee import ForeignKeyField, CompositeKey, BooleanField, TextField, CharField, DoubleField
+from peewee import (
+    BooleanField,
+    CharField,
+    CompositeKey,
+    DoubleField,
+    ForeignKeyField,
+    TextField,
+)
+
 from .base import BaseModel
 from .model import Model
 from .param import Param
 
+
 class ModelParam(BaseModel):
-    """
-    Represents the relationship between models and parameters.
+    """Represents the relationship between models and parameters.
 
     This junction table connects a mathematical model to its parameters,
     storing additional metadata about each relationship.
@@ -37,16 +45,17 @@ class ModelParam(BaseModel):
         This table uses a composite primary key (model, param) to
         ensure uniqueness. Peewee will raise an IntegrityError if you
         attempt to create a duplicate relationship.
+
     """
 
-    model = ForeignKeyField(Model, backref='params')
-    param = ForeignKeyField(Param, backref='models')
+    model = ForeignKeyField(Model, backref="params")
+    param = ForeignKeyField(Param, backref="models")
 
     linear = BooleanField()
     meaning = TextField()
     symbol = CharField(max_length=100)
     min_value = DoubleField(null=True)
     max_value = DoubleField(null=True)
-    
+
     class Meta:
-        primary_key = CompositeKey('model', 'param')
+        primary_key = CompositeKey("model", "param")

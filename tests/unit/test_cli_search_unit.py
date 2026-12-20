@@ -16,23 +16,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -113,6 +113,7 @@ def _invoke(runner, args):
 # search command: no filters (JSON)
 # ---------------------------------------------------------------------------
 
+
 def test_search_no_filters_json(runner):
     """Search with no filters returns all models as JSON (lines 58-89)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
@@ -130,6 +131,7 @@ def test_search_no_filters_json(runner):
 # search command: with filters (JSON)
 # ---------------------------------------------------------------------------
 
+
 def test_search_name_filter_json(runner):
     """Search with --name-contains filters results (lines 58-89)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
@@ -138,8 +140,11 @@ def test_search_name_filter_json(runner):
     result = _invoke(
         runner,
         [
-            "--format", "json", "search",
-            "--name-contains", "model_01",
+            "--format",
+            "json",
+            "search",
+            "--name-contains",
+            "model_01",
         ],
     )
     assert result.exit_code == 0, result.output
@@ -168,12 +173,11 @@ def test_search_all_linear_json(runner):
 # search command: human format
 # ---------------------------------------------------------------------------
 
+
 def test_search_human_format(runner):
     """Search with human format renders human output (lines 90-91)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    result = _invoke(
-        runner, ["--format", "human", "search"]
-    )
+    result = _invoke(runner, ["--format", "human", "search"])
     assert result.exit_code == 0, result.output
     assert "test_model_01" in result.output

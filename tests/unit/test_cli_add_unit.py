@@ -10,7 +10,6 @@ import sys
 import tempfile
 from datetime import date
 from pathlib import Path
-from unittest.mock import MagicMock
 
 import pytest
 from click.testing import CliRunner
@@ -18,25 +17,25 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
+from database.database_config import db
 from src.cli.commands.add import _parse_date
-from src.cli.errors import ValidationError, ServiceError
-
+from src.cli.errors import ValidationError
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -108,6 +107,7 @@ def _invoke(runner, args):
 # _parse_date
 # ---------------------------------------------------------------------------
 
+
 def test_parse_date_valid():
     """_parse_date converts a valid ISO date string to a date object."""
     result = _parse_date("2024-01-01")
@@ -130,11 +130,10 @@ def test_parse_date_none_raises():
 # add command: invalid JSON
 # ---------------------------------------------------------------------------
 
+
 def test_add_invalid_json_error_code(runner):
     """Invalid JSON input raises ValidationError (covered lines 80-81)."""
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", "not valid json"]
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", "not valid json"])
     assert result.exit_code != 0
     output = json.loads(result.output)
     assert output["errors"]["error_code"] == "VALIDATION_ERROR"
@@ -144,11 +143,10 @@ def test_add_invalid_json_error_code(runner):
 # add command: dry-run
 # ---------------------------------------------------------------------------
 
+
 def test_add_dry_run_json(runner):
     """Dry-run with JSON format validates without persisting (lines 94-100)."""
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", MODEL_JSON, "--dry-run"]
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON, "--dry-run"])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["status"] == "validated"
@@ -157,9 +155,7 @@ def test_add_dry_run_json(runner):
 
 def test_add_dry_run_human(runner):
     """Dry-run with human format prints a dry-run message (lines 101-104)."""
-    result = _invoke(
-        runner, ["--format", "human", "add", "--json", MODEL_JSON, "--dry-run"]
-    )
+    result = _invoke(runner, ["--format", "human", "add", "--json", MODEL_JSON, "--dry-run"])
     assert result.exit_code == 0, result.output
     assert "[DRY-RUN]" in result.output
     assert "test_model_01" in result.output
@@ -169,12 +165,11 @@ def test_add_dry_run_human(runner):
 # add command: name validation
 # ---------------------------------------------------------------------------
 
+
 def test_add_missing_name(runner):
     """Missing model name raises ValidationError (line 143)."""
     bad_json = '{"situation": {"name": "sit"}, "article": {"name": "art", "author": "A", "date": "2024-01-01"}, "compartments": [{"name": "c", "expression": "x"}], "params": [{"name": "p", "symbol": "s", "meaning": "m"}]}'
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", bad_json]
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", bad_json])
     assert result.exit_code != 0
     output = json.loads(result.output)
     assert output["errors"]["error_code"] == "VALIDATION_ERROR"
@@ -183,9 +178,7 @@ def test_add_missing_name(runner):
 def test_add_name_too_short(runner):
     """Name shorter than 8 chars raises ValidationError (line 146)."""
     bad_json = '{"name": "short", "situation": {"name": "sit"}, "article": {"name": "art", "author": "A", "date": "2024-01-01"}, "compartments": [{"name": "c", "expression": "x"}], "params": [{"name": "p", "symbol": "s", "meaning": "m"}]}'
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", bad_json]
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", bad_json])
     assert result.exit_code != 0
     output = json.loads(result.output)
     assert output["errors"]["error_code"] == "VALIDATION_ERROR"
@@ -194,6 +187,7 @@ def test_add_name_too_short(runner):
 # ---------------------------------------------------------------------------
 # add command: service error
 # ---------------------------------------------------------------------------
+
 
 def test_add_service_error(monkeypatch, runner):
     """A service exception raises ServiceError (lines 108-109)."""
@@ -206,9 +200,7 @@ def test_add_service_error(monkeypatch, runner):
         mock_create_complete,
     )
 
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", MODEL_JSON]
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
     assert result.exit_code != 0
     output = json.loads(result.output)
     assert output["errors"]["error_code"] == "SERVICE_ERROR"
@@ -218,27 +210,29 @@ def test_add_service_error(monkeypatch, runner):
 # add command: interactive mode
 # ---------------------------------------------------------------------------
 
+
 def test_add_interactive_mode(monkeypatch, runner):
     """Interactive add mode echoes the prompt (lines 89-91)."""
-
     monkeypatch.setattr("click.echo", lambda *a, **k: None)
 
     # Provide interactive inputs via click.prompt mock
-    inputs = iter([
-        "interactive_model_01",  # name (str, 8+ chars)
-        "sit_interactive",       # situation name (str, 8+ chars)
-        "A situation description",  # situation description (str)
-        "art_interactive_01",    # article title (str, 8+ chars)
-        "Author One",            # article author (str, 8+ chars)
-        "2024-01-01",            # article date (str)
-        1,                       # number of compartments (int)
-        "comp_interactive",      # compartment name (str, 8+ chars)
-        "dC/dt = -k*C",          # compartment expression (str)
-        1,                       # number of parameters (int)
-        "param_interactive",     # param name (str, 8+ chars)
-        "k",                     # param symbol (str)
-        "rate constant value",   # param meaning (str, 8+ chars)
-    ])
+    inputs = iter(
+        [
+            "interactive_model_01",  # name (str, 8+ chars)
+            "sit_interactive",  # situation name (str, 8+ chars)
+            "A situation description",  # situation description (str)
+            "art_interactive_01",  # article title (str, 8+ chars)
+            "Author One",  # article author (str, 8+ chars)
+            "2024-01-01",  # article date (str)
+            1,  # number of compartments (int)
+            "comp_interactive",  # compartment name (str, 8+ chars)
+            "dC/dt = -k*C",  # compartment expression (str)
+            1,  # number of parameters (int)
+            "param_interactive",  # param name (str, 8+ chars)
+            "k",  # param symbol (str)
+            "rate constant value",  # param meaning (str, 8+ chars)
+        ]
+    )
 
     def mock_prompt(prompt_text, type=str, default=None):
         value = next(inputs, default or "")
@@ -246,21 +240,19 @@ def test_add_interactive_mode(monkeypatch, runner):
             return int(value)
         if "date" in prompt_text.lower():
             from datetime import date as _date
+
             return _date.fromisoformat(str(value))
         return value
 
     monkeypatch.setattr("click.prompt", mock_prompt)
     monkeypatch.setattr("click.confirm", lambda *a, **k: True)
 
-    result = _invoke(
-        runner, ["--format", "human", "add"]
-    )
+    result = _invoke(runner, ["--format", "human", "add"])
     assert result.exit_code == 0, result.output
 
 
 def test_add_interactive_name_too_short(monkeypatch, runner):
     """Interactive add with short name raises ValidationError (line 223-227)."""
-
     monkeypatch.setattr("click.echo", lambda *a, **k: None)
 
     def mock_prompt(prompt_text, type=str, default=None):
@@ -270,7 +262,5 @@ def test_add_interactive_name_too_short(monkeypatch, runner):
 
     monkeypatch.setattr("click.prompt", mock_prompt)
 
-    result = _invoke(
-        runner, ["--format", "human", "add"]
-    )
+    result = _invoke(runner, ["--format", "human", "add"])
     assert result.exit_code != 0

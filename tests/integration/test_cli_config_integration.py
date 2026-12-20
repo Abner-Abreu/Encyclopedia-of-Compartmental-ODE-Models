@@ -13,18 +13,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.config import CLIConfig  # noqa: E402
+from database.database_config import db
+from src.cli.config import CLIConfig
 
 
 @pytest.fixture(autouse=True)
@@ -76,6 +76,7 @@ def temp_database():
 # ---------------------------------------------------------------------------
 # config: loading from a TOML file
 # ---------------------------------------------------------------------------
+
 
 def test_cli_config_load_from_toml(tmp_path):
     """CLIConfig.load reads db_path, default_format and max_results from TOML."""

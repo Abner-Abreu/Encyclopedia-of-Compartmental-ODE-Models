@@ -16,23 +16,24 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.renderers import human, json as json_renderer  # noqa: E402
-
+from database.database_config import db
+from src.cli.renderers import human
+from src.cli.renderers import json as json_renderer
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -89,6 +90,7 @@ def runner():
 # ---------------------------------------------------------------------------
 # human.py: fallback branches (console = None)
 # ---------------------------------------------------------------------------
+
 
 def _set_console_none(monkeypatch):
     monkeypatch.setattr(human, "console", None)
@@ -161,9 +163,11 @@ def test_human_render_human_error_fallback(monkeypatch):
 # json.py: data section (line 129)
 # ---------------------------------------------------------------------------
 
+
 def test_json_render_view_with_data(monkeypatch, runner):
     """render_json_view includes data section when model_info.data exists (line 129)."""
     from click.testing import CliRunner
+
     from src.cli.main import cli
 
     MODEL_JSON_WITH_DATA = (
@@ -176,14 +180,10 @@ def test_json_render_view_with_data(monkeypatch, runner):
     )
 
     runner = CliRunner()
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", MODEL_JSON_WITH_DATA]
-    )
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", MODEL_JSON_WITH_DATA])
     assert result.exit_code == 0, result.output
 
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "test_model_data"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "test_model_data"])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert "data" in output["data"]
@@ -194,10 +194,11 @@ def test_json_render_view_with_data(monkeypatch, runner):
 # json.py: verbose error (line 161)
 # ---------------------------------------------------------------------------
 
+
 def test_json_render_error_verbose():
     """render_json_error with verbose=True adds verbose key (line 161)."""
-    import io
     import contextlib
+    import io
 
     buf = io.StringIO()
     with contextlib.redirect_stdout(buf):

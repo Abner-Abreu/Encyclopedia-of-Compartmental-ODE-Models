@@ -15,19 +15,18 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 MODEL_A_JSON = (
     '{"name": "model_alpha_01",'
@@ -109,23 +108,20 @@ def _parse_json_output(result) -> dict:
 # export command: write error and human format branches
 # ---------------------------------------------------------------------------
 
+
 def test_export_write_error(runner, tmp_path):
     """Exporting to an unwritable path raises EXPORT_ERROR."""
     bad_output = tmp_path / "nonexistent_dir" / "out.json"
-    result = runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(bad_output)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(bad_output)])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "EXPORT_ERROR"
 
 
 def test_export_human_format(runner, tmp_path):
-    """export with --format human renders the human success message."""
+    """Export with --format human renders the human success message."""
     _invoke_add(runner, MODEL_A_JSON)
     output_file = tmp_path / "out.json"
-    result = runner.invoke(
-        cli, ["--format", "human", "export", "--output", str(output_file)]
-    )
+    result = runner.invoke(cli, ["--format", "human", "export", "--output", str(output_file)])
     assert result.exit_code == 0, result.output
     assert "Exported" in result.output

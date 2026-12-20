@@ -24,9 +24,9 @@ from src.cli.errors import CLIError, NotFoundError
 @click.pass_obj
 def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
     """Delete a model from the encyclopedia."""
-    from src.services import ServiceHandler
     from src.cli.renderers.human import render_delete_success
     from src.cli.renderers.json import render_json_success
+    from src.services import ServiceHandler
 
     service = ServiceHandler()
 

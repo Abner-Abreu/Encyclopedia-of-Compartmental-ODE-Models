@@ -4,9 +4,9 @@ Covers TOML configuration file loading (lines 59-66).
 """
 
 import json
+import os
 import sys
 import tempfile
-import os
 from pathlib import Path
 
 import pytest
@@ -15,23 +15,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -93,16 +93,17 @@ def _invoke(runner, args):
 # config: TOML file loading
 # ---------------------------------------------------------------------------
 
+
 def test_config_with_toml_file(runner, tmp_path):
     """Passing --config with a valid TOML file loads values (lines 59-66)."""
-    config_content = '''
+    config_content = """
 [database]
 db_path = "%s"
 
 [cli]
 default_format = "json"
 max_results_per_page = 25
-''' % str(tmp_path / "test.db")
+""" % str(tmp_path / "test.db")
 
     config_file = tmp_path / "config.toml"
     config_file.write_text(config_content, encoding="utf-8")

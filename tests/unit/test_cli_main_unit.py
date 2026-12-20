@@ -16,24 +16,24 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli, main, handle_error, EXIT_SUCCESS  # noqa: E402
-from src.cli.errors import ValidationError, NotFoundError, CLIError
-
+from database.database_config import db
+from src.cli.errors import CLIError, NotFoundError, ValidationError
+from src.cli.main import EXIT_SUCCESS, cli, handle_error, main
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -95,6 +95,7 @@ def _invoke(runner, args):
 # main: --help-json
 # ---------------------------------------------------------------------------
 
+
 def test_help_json_output(runner):
     """--help-json outputs machine-readable command discovery (lines 217-241)."""
     result = _invoke(runner, ["--help-json"])
@@ -110,6 +111,7 @@ def test_help_json_output(runner):
 # main: no subcommand
 # ---------------------------------------------------------------------------
 
+
 def test_no_subcommand_shows_help(runner):
     """Invoking CLI with no subcommand shows help (lines 244-245)."""
     result = _invoke(runner, [])
@@ -120,6 +122,7 @@ def test_no_subcommand_shows_help(runner):
 # ---------------------------------------------------------------------------
 # main: main() function
 # ---------------------------------------------------------------------------
+
 
 def test_main_returns_success(monkeypatch):
     """main() returns EXIT_SUCCESS when CLI runs without error (lines 295-298)."""
@@ -132,6 +135,7 @@ def test_main_returns_success(monkeypatch):
 # ---------------------------------------------------------------------------
 # handle_error: all exception types
 # ---------------------------------------------------------------------------
+
 
 def test_handle_error_validation():
     """handle_error with ValidationError returns exit code 2 (line 134)."""
@@ -165,6 +169,7 @@ def test_handle_error_generic_exception():
 # EncycloGroup.invoke error handling
 # ---------------------------------------------------------------------------
 
+
 def test_invoke_validation_error(monkeypatch, runner):
     """EncycloGroup.invoke handling ValidationError (lines 74-75)."""
 
@@ -174,9 +179,7 @@ def test_invoke_validation_error(monkeypatch, runner):
     add_cmd = cli.commands["add"]
     monkeypatch.setattr(add_cmd, "callback", mock_callback)
 
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", '{"name": "x"}']
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", '{"name": "x"}'])
     assert result.exit_code != 0
 
 
@@ -189,9 +192,7 @@ def test_invoke_cli_error(monkeypatch, runner):
     add_cmd = cli.commands["add"]
     monkeypatch.setattr(add_cmd, "callback", mock_callback)
 
-    result = _invoke(
-        runner, ["--format", "json", "add", "--json", '{"name": "x"}']
-    )
+    result = _invoke(runner, ["--format", "json", "add", "--json", '{"name": "x"}'])
     assert result.exit_code != 0
 
 
@@ -201,11 +202,8 @@ def test_invoke_human_error_format(monkeypatch, runner):
     def mock_callback(ctx):
         raise NotFoundError("not found")
 
-    import src.cli.main as main_mod
     add_cmd = cli.commands["add"]
     monkeypatch.setattr(add_cmd, "callback", mock_callback)
 
-    result = _invoke(
-        runner, ["--format", "human", "add", "--json", '{"name": "x"}']
-    )
+    result = _invoke(runner, ["--format", "human", "add", "--json", '{"name": "x"}'])
     assert result.exit_code != 0

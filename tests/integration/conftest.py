@@ -6,29 +6,29 @@ that all integration test modules can reuse.
 
 import json
 import os
+
+# Ensure the project root and src/ are importable.
+import sys
 import tempfile
 from pathlib import Path
 
 import pytest
 from click.testing import CliRunner
 
-# Ensure the project root and src/ are importable.
-import sys
-
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
+from database.database_config import db
 
 
 @pytest.fixture(autouse=True)

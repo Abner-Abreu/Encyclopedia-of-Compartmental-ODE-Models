@@ -7,6 +7,7 @@ from datetime import date
 
 import pytest
 
+from src.cli.errors import ValidationError
 from src.cli.validators.cli_validators import (
     validate_bounds,
     validate_compartment_name,
@@ -15,12 +16,11 @@ from src.cli.validators.cli_validators import (
     validate_model_name,
     validate_param_name,
 )
-from src.cli.errors import ValidationError
-
 
 # ---------------------------------------------------------------------------
 # validate_model_name
 # ---------------------------------------------------------------------------
+
 
 def test_validate_model_name_valid():
     """A valid snake_case name returns the name unchanged."""
@@ -80,6 +80,7 @@ def test_validate_model_name_with_uppercase_raises():
 # validate_param_name
 # ---------------------------------------------------------------------------
 
+
 def test_validate_param_name_delegates_to_model_name():
     """validate_param_name delegates to validate_model_name."""
     result = validate_param_name("valid_param_01")
@@ -96,6 +97,7 @@ def test_validate_param_name_invalid_raises():
 # validate_compartment_name
 # ---------------------------------------------------------------------------
 
+
 def test_validate_compartment_name_delegates_to_model_name():
     """validate_compartment_name delegates to validate_model_name."""
     result = validate_compartment_name("valid_comp_01")
@@ -111,6 +113,7 @@ def test_validate_compartment_name_invalid_raises():
 # ---------------------------------------------------------------------------
 # validate_date
 # ---------------------------------------------------------------------------
+
 
 def test_validate_date_valid():
     """A valid ISO date string returns a date object."""
@@ -135,6 +138,7 @@ def test_validate_date_wrong_format_raises():
 # ---------------------------------------------------------------------------
 # validate_bounds
 # ---------------------------------------------------------------------------
+
 
 def test_validate_bounds_valid():
     """Valid bounds (min <= max) return None."""
@@ -172,6 +176,7 @@ def test_validate_bounds_min_greater_than_max_raises():
 # validate_model_info_dict
 # ---------------------------------------------------------------------------
 
+
 def _valid_model_dict():
     return {
         "name": "valid_model_01",
@@ -181,9 +186,7 @@ def _valid_model_dict():
             "author": "Test Author",
             "date": "2024-01-01",
         },
-        "compartments": [
-            {"name": "comp_test", "expression": "dC/dt = -k*C"}
-        ],
+        "compartments": [{"name": "comp_test", "expression": "dC/dt = -k*C"}],
         "params": [
             {
                 "name": "param_test",
@@ -387,13 +390,15 @@ def test_validate_model_info_dict_param_missing_meaning_raises():
 def test_validate_model_info_dict_invalid_bounds_raises():
     """A param with min_value > max_value raises ValidationError."""
     data = _valid_model_dict()
-    data["params"] = [{
-        "name": "param_01",
-        "symbol": "s",
-        "meaning": "m",
-        "min_value": 100,
-        "max_value": 0,
-    }]
+    data["params"] = [
+        {
+            "name": "param_01",
+            "symbol": "s",
+            "meaning": "m",
+            "min_value": 100,
+            "max_value": 0,
+        }
+    ]
     with pytest.raises(ValidationError) as exc:
         validate_model_info_dict(data)
     assert exc.value.error_code == "INVALID_BOUNDS"

@@ -4,12 +4,12 @@ Provides colorized tables, panels, prompts, and progress bars for
 human operators using the CLI interactively.
 """
 
-from typing import Any, List, Optional
+from typing import Any
 
 try:
     from rich.console import Console
-    from rich.table import Table
     from rich.panel import Panel
+    from rich.table import Table
     from rich.text import Text
 except ImportError:  # pragma: no cover
     Console = None  # type: ignore[assignment]
@@ -29,7 +29,7 @@ def render_add_success(model_name: str) -> None:
 
 
 def render_list_human(
-    models: List[Any],
+    models: list[Any],
     page: int,
     limit: int,
     total: int,

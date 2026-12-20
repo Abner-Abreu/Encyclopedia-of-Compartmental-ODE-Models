@@ -17,12 +17,12 @@ Provides a consistent JSON output schema for AI agent consumption:
 ```
 """
 
-from typing import Any, Dict, List, Optional
-import time
 import json as _json
+import time
+from typing import Any
 
 
-def _meta(command: str, count: int, page: int, total: int, start_time: float) -> Dict[str, Any]:
+def _meta(command: str, count: int, page: int, total: int, start_time: float) -> dict[str, Any]:
     """Build the meta section of the JSON response."""
     import time as _time
 
@@ -41,7 +41,7 @@ def render_json_success(
     data: Any,
     page: int = 1,
     limit: int = 50,
-    total: Optional[int] = None,
+    total: int | None = None,
 ) -> None:
     """Render a successful JSON response."""
     start_time = time.time()
@@ -58,7 +58,7 @@ def render_json_success(
 
 def render_json_list(
     command: str,
-    models: List[Any],
+    models: list[Any],
     page: int,
     limit: int,
     total: int,
@@ -79,7 +79,7 @@ def render_json_list(
 
 def render_json_list_raw(
     command: str,
-    models: List[Dict[str, Any]],
+    models: list[dict[str, Any]],
     page: int,
     limit: int,
     total: int,
@@ -110,8 +110,7 @@ def render_json_view(command: str, model_info: Any) -> None:
             "date": str(model_info.article.date),
         },
         "compartments": [
-            {"name": c.name, "expression": c.expression}
-            for c in model_info.compartments
+            {"name": c.name, "expression": c.expression} for c in model_info.compartments
         ],
         "params": [
             {
@@ -133,8 +132,6 @@ def render_json_view(command: str, model_info: Any) -> None:
             "source": model_info.data.source,
         }
 
-    import time as _time
-
     output = {
         "meta": _meta(command, 1, 1, 1, start_time),
         "data": data,
@@ -150,7 +147,13 @@ def render_json_error(
 ) -> None:
     """Render an error as JSON."""
     output = {
-        "meta": {"command": "error", "count": 0, "page": 1, "total": 0, "execution_time_ms": 0},
+        "meta": {
+            "command": "error",
+            "count": 0,
+            "page": 1,
+            "total": 0,
+            "execution_time_ms": 0,
+        },
         "data": None,
         "errors": {
             "error_code": error_code,

@@ -6,7 +6,7 @@ All functions raise ValidationError on failure.
 
 import re
 from datetime import date
-from typing import Any, Dict, List, Optional
+from typing import Any
 
 from src.cli.errors import ValidationError
 
@@ -25,6 +25,7 @@ def validate_model_name(name: str) -> str:
 
     Raises:
         ValidationError: If the name is invalid.
+
     """
     if not name or not name.strip():
         raise ValidationError("Model name is required.", error_code="MISSING_NAME")
@@ -57,6 +58,7 @@ def validate_param_name(name: str) -> str:
 
     Raises:
         ValidationError: If the name is invalid.
+
     """
     return validate_model_name(name)
 
@@ -72,6 +74,7 @@ def validate_compartment_name(name: str) -> str:
 
     Raises:
         ValidationError: If the name is invalid.
+
     """
     return validate_model_name(name)
 
@@ -87,6 +90,7 @@ def validate_date(date_str: str) -> date:
 
     Raises:
         ValidationError: If the date is invalid.
+
     """
     try:
         return date.fromisoformat(date_str)
@@ -97,7 +101,7 @@ def validate_date(date_str: str) -> date:
         )
 
 
-def validate_bounds(min_value: Optional[float], max_value: Optional[float]) -> None:
+def validate_bounds(min_value: float | None, max_value: float | None) -> None:
     """Validate that min_value <= max_value if both are provided.
 
     Args:
@@ -106,6 +110,7 @@ def validate_bounds(min_value: Optional[float], max_value: Optional[float]) -> N
 
     Raises:
         ValidationError: If min_value > max_value.
+
     """
     if min_value is not None and max_value is not None:
         if min_value > max_value:
@@ -115,7 +120,7 @@ def validate_bounds(min_value: Optional[float], max_value: Optional[float]) -> N
             )
 
 
-def validate_model_info_dict(data: Dict[str, Any]) -> None:
+def validate_model_info_dict(data: dict[str, Any]) -> None:
     """Validate a model info dictionary from JSON input.
 
     Args:
@@ -123,6 +128,7 @@ def validate_model_info_dict(data: Dict[str, Any]) -> None:
 
     Raises:
         ValidationError: If any field is invalid.
+
     """
     if not isinstance(data, dict):
         raise ValidationError("Input must be a JSON object.", error_code="INVALID_INPUT")

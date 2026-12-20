@@ -1,9 +1,9 @@
 """Export command: export models to a JSON file."""
 
-from pathlib import Path
-from typing import Any, Optional
-from datetime import datetime, timezone
 import json as _json
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 import click
 
@@ -21,9 +21,9 @@ from src.cli.errors import CLIError, ExportError
 @click.pass_obj
 def export_cmd(obj: Any, output: Path) -> None:
     """Export all models to a JSON file."""
-    from src.services import ServiceHandler
     from src.cli.renderers.human import render_export_success
     from src.cli.renderers.json import render_json_success
+    from src.services import ServiceHandler
 
     service = ServiceHandler()
 
@@ -36,7 +36,7 @@ def export_cmd(obj: Any, output: Path) -> None:
         )
 
     export_data = {
-        "exported_at": datetime.now(timezone.utc).isoformat() + "Z",
+        "exported_at": datetime.now(UTC).isoformat() + "Z",
         "total_models": len(model_dtos),
         "models": [],
     }
@@ -63,8 +63,7 @@ def export_cmd(obj: Any, output: Path) -> None:
                 "date": str(info.article.date),
             },
             "compartments": [
-                {"name": c.name, "expression": c.expression}
-                for c in info.compartments
+                {"name": c.name, "expression": c.expression} for c in info.compartments
             ],
             "params": [
                 {

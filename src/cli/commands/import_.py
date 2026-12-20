@@ -21,13 +21,13 @@ def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
     """Import models from a JSON file."""
     import json as _json
 
-    from src.services import ServiceHandler
-    from src.scripts.import_from_json import JsonImporter
     from src.cli.renderers.human import render_import_success
     from src.cli.renderers.json import render_json_success
+    from src.scripts.import_from_json import JsonImporter
+    from src.services import ServiceHandler
 
     try:
-        with open(input_path, "r", encoding="utf-8") as f:
+        with open(input_path, encoding="utf-8") as f:
             data = _json.load(f)
     except (_json.JSONDecodeError, OSError) as exc:
         raise ImportError(
