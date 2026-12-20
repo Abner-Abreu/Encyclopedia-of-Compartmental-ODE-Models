@@ -423,3 +423,157 @@ def test_import_export_round_trip_detail_preservation(runner, tmp_path):
     assert reimported["params"][0]["name"] == original["params"][0]["name"]
     assert reimported["params"][0]["symbol"] == original["params"][0]["symbol"]
     assert reimported["params"][0]["linear"] == original["params"][0]["linear"]
+
+
+# ---------------------------------------------------------------------------
+# Phase 3: Dual-Interface Rendering verification
+# ---------------------------------------------------------------------------
+
+def _assert_valid_json_output(result, expected_command: str):
+    """Assert that CLI output is valid JSON with meta/data/errors structure."""
+    assert result.exit_code == 0, result.output
+    output = json.loads(result.output)
+    assert "meta" in output, f"Missing 'meta' key in output: {output}"
+    assert "data" in output, f"Missing 'data' key in output: {output}"
+    assert "errors" in output, f"Missing 'errors' key in output: {output}"
+    assert output["meta"]["command"] == expected_command, \
+        f"Expected command '{expected_command}', got '{output['meta']['command']}'"
+
+
+def test_every_command_add_json_format(runner):
+    """add command produces valid JSON with --format json."""
+    result = runner.invoke(
+        cli, ["--format", "json", "add", "--json", MODEL_A_JSON]
+    )
+    _assert_valid_json_output(result, "add")
+    output = json.loads(result.output)
+    assert output["data"]["name"] == "model_alpha_01"
+    assert output["data"]["status"] == "created"
+
+
+def test_every_command_list_json_format(runner):
+    """list command produces valid JSON with --format json."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    _assert_valid_json_output(result, "list")
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 2
+    assert len(output["data"]) == 2
+
+
+def test_every_command_view_json_format(runner):
+    """view command produces valid JSON with --format json."""
+    _invoke_add(runner, MODEL_A_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "view", "model_alpha_01"]
+    )
+    _assert_valid_json_output(result, "view")
+    output = json.loads(result.output)
+    assert output["data"]["name"] == "model_alpha_01"
+    assert output["data"]["article"]["name"] == "art_alpha"
+    assert output["data"]["situation"]["name"] == "sit_alpha"
+
+
+def test_every_command_delete_json_format(runner):
+    """delete command produces valid JSON with --format json."""
+    _invoke_add(runner, MODEL_A_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
+    )
+    _assert_valid_json_output(result, "delete")
+    output = json.loads(result.output)
+    assert output["data"]["name"] == "model_alpha_01"
+    assert output["data"]["status"] == "deleted"
+
+
+def test_every_command_search_json_format(runner):
+    """search command produces valid JSON with --format json."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--name-contains", "alpha"]
+    )
+    _assert_valid_json_output(result, "search")
+    output = json.loads(result.output)
+    assert output["meta"]["total"] == 1
+
+
+def test_every_command_import_json_format(runner, tmp_path):
+    """import command produces valid JSON with --format json."""
+    import_file = tmp_path / "import_verify.json"
+    import_data = {"models": [json.loads(MODEL_A_JSON)]}
+    import_file.write_text(json.dumps(import_data), encoding="utf-8")
+
+    result = runner.invoke(
+        cli, ["--format", "json", "import", str(import_file)]
+    )
+    _assert_valid_json_output(result, "import")
+    output = json.loads(result.output)
+    assert output["data"]["status"] == "imported"
+
+
+def test_every_command_export_json_format(runner, tmp_path):
+    """export command produces valid JSON with --format json."""
+    _invoke_add(runner, MODEL_A_JSON)
+
+    export_file = tmp_path / "export_verify.json"
+    result = runner.invoke(
+        cli, ["--format", "json", "export", "--output", str(export_file)]
+    )
+    _assert_valid_json_output(result, "export")
+    output = json.loads(result.output)
+    assert output["data"]["models_exported"] == 1
+
+
+def test_json_error_output_structure(runner):
+    """Error responses produce valid JSON with error_code and message."""
+    result = runner.invoke(
+        cli, ["--format", "json", "view", "nonexistent_model"]
+    )
+    assert result.exit_code != 0
+    output = json.loads(result.output)
+    assert "meta" in output
+    assert "data" in output
+    assert "errors" in output
+    assert output["errors"] is not None
+    assert "error_code" in output["errors"]
+    assert "message" in output["errors"]
+
+
+def test_human_format_all_commands(runner):
+    """All commands produce human-readable output with --format human."""
+    _invoke_add(runner, MODEL_A_JSON)
+
+    # add (human)
+    result = runner.invoke(
+        cli, ["--format", "human", "add", "--json", MODEL_B_JSON]
+    )
+    assert result.exit_code == 0, result.output
+    assert "model_beta_02" in result.output
+
+    # list (human)
+    result = runner.invoke(cli, ["--format", "human", "list"])
+    assert result.exit_code == 0, result.output
+    assert "model_alpha_01" in result.output
+
+    # view (human)
+    result = runner.invoke(
+        cli, ["--format", "human", "view", "model_alpha_01"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "model_alpha_01" in result.output
+
+    # delete (human)
+    result = runner.invoke(
+        cli, ["--format", "human", "delete", "model_alpha_01", "--confirm-auto"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "model_alpha_01" in result.output
+
+    # search (human)
+    result = runner.invoke(
+        cli, ["--format", "human", "search", "--name-contains", "beta"]
+    )
+    assert result.exit_code == 0, result.output
+    assert "model_beta_02" in result.output
