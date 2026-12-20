@@ -2,10 +2,7 @@
 
 ## Project Overview
 
-Desktop application (Python 3.14+) for managing compartmental ODE models
-with their parameters, compartments, and associated scientific literature.
-Goal: store and process models for Symbolic Regression (classic and ML).
-Stack: Peewee (ORM), Sympy (symbolic). Architecture: Clean Architecture. License: MIT.
+Desktop application (Python 3.14+) for managing compartmental ODE models, their parameters, compartments, and associated scientific literature. The project stores and processes ODE models to support Symbolic Regression, both classic and ML-based. It provides both a graphical user interface (GUI) and a command-line interface (CLI).
 
 ## Repository Structure
 
