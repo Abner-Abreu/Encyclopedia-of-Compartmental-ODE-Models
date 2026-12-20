@@ -155,7 +155,7 @@ def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> i
 # CLI group
 # ---------------------------------------------------------------------------
 
-@click.group(name="encyclopedia", cls=EncycloGroup)
+@click.group(name="encyclopedia", cls=EncycloGroup, invoke_without_command=True)
 @click.option(
     "--db-path",
     type=click.Path(exists=False, dir_okay=False, path_type=str),
@@ -189,6 +189,12 @@ def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> i
     default=None,
     help="Path to configuration file.",
 )
+@click.option(
+    "--help-json",
+    is_flag=True,
+    default=False,
+    help="Output machine-readable command discovery as JSON.",
+)
 @click.version_option(version=__version__, prog_name="encyclopedia")
 @click.pass_context
 def cli(
@@ -198,6 +204,7 @@ def cli(
     verbose: bool,
     quiet: bool,
     config: Optional[str],
+    help_json: bool,
 ) -> None:
     """Encyclopedia of Compartmental ODE Models - CLI.
 
@@ -206,6 +213,37 @@ def cli(
 
     Use ``encyclopedia COMMAND --help`` for command-specific help.
     """
+    if help_json:
+        import json as _json
+
+        commands = {}
+        for name, cmd in cli.commands.items():
+            commands[name] = {
+                "help": cmd.help or "",
+                "params": [
+                    {
+                        "name": p.name,
+                        "opts": getattr(p, "opts", []),
+                        "help": p.help or "",
+                        "required": getattr(p, "required", False),
+                        "type": str(p.type),
+                    }
+                    for p in cmd.params
+                    if p.name != "obj"
+                ],
+            }
+        output = {
+            "command": "encyclopedia",
+            "help": cli.help or "",
+            "commands": commands,
+        }
+        click.echo(_json.dumps(output, indent=2, ensure_ascii=False))
+        return
+
+    if ctx.invoked_subcommand is None:
+        click.echo(cli.get_help(ctx))
+        return
+
     cfg = CLIConfig.load(config_path=config)
     ctx.obj = CliContext(
         db_path=cfg.db_path,
