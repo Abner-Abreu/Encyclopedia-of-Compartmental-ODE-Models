@@ -15,8 +15,14 @@ from src.cli.errors import CLIError, NotFoundError
     default=False,
     help="Skip confirmation prompt.",
 )
+@click.option(
+    "--dry-run",
+    is_flag=True,
+    default=False,
+    help="Validate without persisting to database.",
+)
 @click.pass_obj
-def delete_cmd(obj: Any, name: str, confirm_auto: bool) -> None:
+def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
     """Delete a model from the encyclopedia."""
     from src.services import ServiceHandler
     from src.cli.renderers.human import render_delete_success
@@ -32,6 +38,16 @@ def delete_cmd(obj: Any, name: str, confirm_auto: bool) -> None:
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",
         )
+
+    if dry_run:
+        if obj.format == "json":
+            render_json_success(
+                command="delete",
+                data={"name": name, "status": "validated", "dry_run": True},
+            )
+        else:
+            click.echo(f"[DRY-RUN] Model '{name}' would be deleted (not persisted).")
+        return
 
     # Confirmation
     if not confirm_auto and obj.format == "human":
