@@ -4,6 +4,7 @@ Exercises CLIConfig.load reading db_path, default_format, and max_results_per_pa
 from a TOML configuration file.
 """
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -67,10 +68,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 # ---------------------------------------------------------------------------

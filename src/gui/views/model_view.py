@@ -1,12 +1,15 @@
 import tkinter as tk
 from tkinter import messagebox
+from typing import TYPE_CHECKING
 
-from dtos import FiltersDto, ModelDto
 from gui.components.model_filters import ModelFilters
 from gui.components.table import DataTable
 from gui.dialogs.model_helper_dialog import ModelHelperDialog
 from gui.styles import COLORS, FONTS, SIZES
-from services import ServiceHandler
+
+if TYPE_CHECKING:
+    from dtos import FiltersDto, ModelDto
+    from services import ServiceHandler
 
 
 class ModelsView:
@@ -78,7 +81,7 @@ class ModelsView:
 
         self.btn_new = tk.Button(
             button_frame,
-            text="➕ Add Model",
+            text="+ Add Model",
             command=self._open_create_dialog,
             bg=COLORS["primary"],
             fg=COLORS["light_text"],
@@ -174,19 +177,19 @@ class ModelsView:
         for m in models:
             try:
                 situation = self.service.model.get_situation(m.name).name
-            except:
+            except Exception:
                 situation = "Not found"
             try:
                 article = self.service.model.get_article(m.name).name
-            except:
+            except Exception:
                 article = "Not found"
             try:
                 params = self.service.model.get_params(m.name)
                 all_lineal = "Yes"
                 for param in params:
-                    if param.linear == False:
+                    if not param.linear:
                         all_lineal = "NO"
-            except:
+            except Exception:
                 all_lineal = "Not found"
 
             data.append([m.name, situation, article, all_lineal])

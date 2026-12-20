@@ -4,6 +4,7 @@ Covers human.py fallback print branches (console=None) and json.py
 data section + verbose error paths.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -75,10 +76,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -128,8 +127,10 @@ def test_human_render_view_human_fallback(monkeypatch):
         name = "model_01"
         article = FakeArticle()
         situation = FakeSituation()
-        compartments = []
-        params = []
+
+        def __init__(self):
+            self.compartments = []
+            self.params = []
 
     human.render_view_human(FakeModelInfo())
 

@@ -4,6 +4,7 @@ Provides a temporary SQLite database fixture and a Click CliRunner fixture
 that all integration test modules can reuse.
 """
 
+import contextlib
 import json
 import os
 
@@ -71,10 +72,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

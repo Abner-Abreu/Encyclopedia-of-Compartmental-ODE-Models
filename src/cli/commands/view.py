@@ -24,12 +24,12 @@ def view_cmd(obj: Any, name: str) -> None:
         raise NotFoundError(
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",
-        )
+        ) from None
     except Exception as exc:
         raise CLIError(
             f"Failed to retrieve model: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if obj.format == "json":
         render_json_view(command="view", model_info=info)

@@ -48,7 +48,7 @@ class ModelService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating model {name}: {e}")
-            raise ValueError(f"A model with name '{name}' already exists")
+            raise ValueError(f"A model with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Model:
         """Retrieves a model by its unique identifier.
@@ -67,7 +67,7 @@ class ModelService(BaseServices):
             return Model.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Model {name} not found")
-            raise ValueError(f"Model {name} not found")
+            raise ValueError(f"Model {name} not found") from None
 
     def to_list(self, filters: FiltersDto | None = None) -> list[ModelDto]:
         """Retrieves a list of models with optional filtering.
@@ -127,18 +127,14 @@ class ModelService(BaseServices):
                 query = query.where(
                     ~fn.EXISTS(
                         ModelParam.select().where(
-                            (ModelParam.model == Model.name) & (ModelParam.linear == False)
+                            (ModelParam.model == Model.name) & (~ModelParam.linear)
                         )
                     )
                 )
 
         query = query.order_by(Model.name.asc())
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res))
-
-        return result
+        return [ModelDto.from_entity(res) for res in query]
 
     def update(self):
         """Updates an existing model.
@@ -209,10 +205,7 @@ class ModelService(BaseServices):
             .where(ModelCompartment.model == model)
         )
 
-        result = []
-        for res in query:
-            result.append(CompartmentDto.from_entity(res))
-        return result
+        return [CompartmentDto.from_entity(res) for res in query]
 
     def get_params(self, name: str) -> list[ParamInfoDto]:
         """Retrieves all parameters associated with a model with their metadata.
@@ -235,10 +228,7 @@ class ModelService(BaseServices):
 
         query = ModelParam.select(ModelParam, Param).join(Param).where(ModelParam.model == model)
 
-        result = []
-        for res in query:
-            result.append(ParamInfoDto.from_entity(res))
-        return result
+        return [ParamInfoDto.from_entity(res) for res in query]
 
     def get_article(self, name: str) -> ArticleDto:
         """Retrieves the article associated with a model.

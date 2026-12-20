@@ -3,6 +3,7 @@
 Covers TOML configuration file loading (lines 59-66).
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -73,10 +74,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -96,14 +95,14 @@ def _invoke(runner, args):
 
 def test_config_with_toml_file(runner, tmp_path):
     """Passing --config with a valid TOML file loads values (lines 59-66)."""
-    config_content = """
+    config_content = f"""
 [database]
-db_path = "%s"
+db_path = "{tmp_path / "test.db"}"
 
 [cli]
 default_format = "json"
 max_results_per_page = 25
-""" % str(tmp_path / "test.db")
+"""
 
     config_file = tmp_path / "config.toml"
     config_file.write_text(config_content, encoding="utf-8")

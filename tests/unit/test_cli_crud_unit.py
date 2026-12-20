@@ -4,6 +4,7 @@ Tests the add, list, view, and delete commands end-to-end via
 Click's CliRunner, exercising both JSON and human output formats.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -81,10 +82,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

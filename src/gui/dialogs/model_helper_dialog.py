@@ -1,8 +1,11 @@
 import tkinter as tk
 from tkinter import messagebox
+from typing import TYPE_CHECKING
 
 from gui.styles import COLORS, FONTS
-from services import ServiceHandler
+
+if TYPE_CHECKING:
+    from services import ServiceHandler
 
 from .model_dialog import ModelDialog
 

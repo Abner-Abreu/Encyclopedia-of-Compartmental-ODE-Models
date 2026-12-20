@@ -1,10 +1,10 @@
 import logging
+from typing import TYPE_CHECKING
 
 from database import db
-from dtos import (
-    FiltersDto,
-    ModelInfoDto,
-)
+
+if TYPE_CHECKING:
+    from dtos import FiltersDto, ModelInfoDto
 
 from .article_services import ArticleService
 from .compartment_services import CompartmentService

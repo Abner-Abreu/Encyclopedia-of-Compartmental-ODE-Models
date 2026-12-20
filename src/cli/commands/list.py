@@ -91,7 +91,7 @@ def list_cmd(
         raise CLIError(
             f"Failed to list models: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     # Pagination
     total = len(models)

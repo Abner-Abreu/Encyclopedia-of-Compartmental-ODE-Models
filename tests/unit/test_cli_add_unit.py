@@ -4,6 +4,7 @@ Covers dry-run mode, invalid JSON, date parsing errors, name validation,
 interactive mode, and service error handling.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -77,10 +78,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

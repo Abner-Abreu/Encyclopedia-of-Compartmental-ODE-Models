@@ -98,7 +98,7 @@ def validate_date(date_str: str) -> date:
         raise ValidationError(
             f"Invalid date format: '{date_str}'. Expected YYYY-MM-DD.",
             error_code="INVALID_DATE",
-        )
+        ) from None
 
 
 def validate_bounds(min_value: float | None, max_value: float | None) -> None:
@@ -112,12 +112,11 @@ def validate_bounds(min_value: float | None, max_value: float | None) -> None:
         ValidationError: If min_value > max_value.
 
     """
-    if min_value is not None and max_value is not None:
-        if min_value > max_value:
-            raise ValidationError(
-                f"min_value ({min_value}) cannot exceed max_value ({max_value}).",
-                error_code="INVALID_BOUNDS",
-            )
+    if min_value is not None and max_value is not None and min_value > max_value:
+        raise ValidationError(
+            f"min_value ({min_value}) cannot exceed max_value ({max_value}).",
+            error_code="INVALID_BOUNDS",
+        )
 
 
 def validate_model_info_dict(data: dict[str, Any]) -> None:

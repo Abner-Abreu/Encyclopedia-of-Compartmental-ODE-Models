@@ -3,6 +3,7 @@
 Covers the full export command body including models with data.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -73,10 +74,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

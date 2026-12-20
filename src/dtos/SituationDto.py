@@ -1,6 +1,9 @@
-from database import Situation
+from typing import TYPE_CHECKING
 
 from .BaseDto import BaseDto
+
+if TYPE_CHECKING:
+    from database import Situation
 
 
 class SituationDto(BaseDto):
@@ -15,7 +18,7 @@ class SituationDto(BaseDto):
 
     """
 
-    def __init__(self, name: str, description: str = None):
+    def __init__(self, name: str, description: str | None = None):
         super().__init__(name)
         self.description = description
 

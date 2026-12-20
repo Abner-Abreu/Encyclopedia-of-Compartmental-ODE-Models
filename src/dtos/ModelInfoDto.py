@@ -1,4 +1,4 @@
-from database import Model, ModelCompartment, ModelParam
+from typing import TYPE_CHECKING
 
 from .ArticleDto import ArticleDto
 from .CompartmentDto import CompartmentDto
@@ -6,6 +6,9 @@ from .DataDto import DataDto
 from .ModelDto import ModelDto
 from .ParamInfoDto import ParamInfoDto
 from .SituationDto import SituationDto
+
+if TYPE_CHECKING:
+    from database import Model, ModelCompartment, ModelParam
 
 
 class ModelInfoDto(ModelDto):
@@ -77,10 +80,7 @@ class ModelInfoDto(ModelDto):
             directly from the model arg.
 
         """
-        if model.data:
-            data = DataDto.from_entity(model.data)
-        else:
-            data = None
+        data = DataDto.from_entity(model.data) if model.data else None
 
         return ModelInfoDto(
             name=model.name,

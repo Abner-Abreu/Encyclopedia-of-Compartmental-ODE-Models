@@ -37,7 +37,7 @@ def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
         raise NotFoundError(
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",
-        )
+        ) from None
 
     if dry_run:
         if obj.format == "json":
@@ -50,10 +50,13 @@ def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
         return
 
     # Confirmation
-    if not confirm_auto and obj.format == "human":
-        if not click.confirm(f"Are you sure you want to delete '{name}'?"):
-            click.echo("Deletion cancelled.")
-            return
+    if (
+        not confirm_auto
+        and obj.format == "human"
+        and not click.confirm(f"Are you sure you want to delete '{name}'?")
+    ):
+        click.echo("Deletion cancelled.")
+        return
 
     try:
         success = service.delete(name)
@@ -61,7 +64,7 @@ def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
         raise CLIError(
             f"Failed to delete model: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if not success:
         raise NotFoundError(

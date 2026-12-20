@@ -1,6 +1,7 @@
 import tkinter as tk
 from datetime import date
 from tkinter import messagebox
+from typing import TYPE_CHECKING
 
 from dtos import (
     ArticleDto,
@@ -11,7 +12,9 @@ from dtos import (
     SituationDto,
 )
 from gui.styles import COLORS, FONTS
-from services import ServiceHandler
+
+if TYPE_CHECKING:
+    from services import ServiceHandler
 
 
 class ModelDialog:

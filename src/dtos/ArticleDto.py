@@ -1,8 +1,11 @@
-from datetime import date
-
-from database import Article
+from typing import TYPE_CHECKING
 
 from .BaseDto import BaseDto
+
+if TYPE_CHECKING:
+    from datetime import date
+
+    from database import Article
 
 
 class ArticleDto(BaseDto):

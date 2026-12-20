@@ -39,7 +39,7 @@ class CompartmentService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating compartment {name}: {e}")
-            raise ValueError(f"A Compartment with name '{name}' already exists")
+            raise ValueError(f"A Compartment with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Compartment:
         """Retrieves a compartment by its unique identifier.
@@ -58,7 +58,7 @@ class CompartmentService(BaseServices):
             return Compartment.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Compartment {name} not found")
-            raise ValueError(f"Compartment {name} not found")
+            raise ValueError(f"Compartment {name} not found") from None
 
     def to_list(self) -> list[CompartmentDto]:
         """Retrieves a list of all compartments in the system.
@@ -73,11 +73,7 @@ class CompartmentService(BaseServices):
         query = ModelCompartment.select()
         query = query.order_by(ModelCompartment.compartment.asc())
 
-        result = list()
-        for res in query:
-            result.append(CompartmentDto.from_entity(res))
-
-        return result
+        return [CompartmentDto.from_entity(res) for res in query]
 
     def update(self):
         """Updates an existing compartment.
@@ -148,11 +144,7 @@ class CompartmentService(BaseServices):
             .where(ModelCompartment.compartment == compartment)
         )
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res.model))
-
-        return result
+        return [ModelDto.from_entity(res.model) for res in query]
 
     def set_relation_to_model(self, modelName: str, compartmentName: str, expression: str):
         """Creates a relationship between a model and a compartment.
@@ -187,4 +179,4 @@ class CompartmentService(BaseServices):
             )
             raise ValueError(
                 f"A relation Model: {modelName} - Compartment: {compartmentName} cannot be created"
-            )
+            ) from e

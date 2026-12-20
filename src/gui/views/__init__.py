@@ -1,1 +1,1 @@
-from .model_view import ModelsView
+from .model_view import ModelsView  # noqa: F401

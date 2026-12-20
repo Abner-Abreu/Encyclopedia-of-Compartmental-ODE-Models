@@ -40,7 +40,7 @@ class ArticleService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating article {name}: {e}")
-            raise ValueError(f"An Article with name '{name}' already exists")
+            raise ValueError(f"An Article with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Article:
         """Retrieves an article by its unique identifier.
@@ -59,7 +59,7 @@ class ArticleService(BaseServices):
             return Article.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Article {name} not found")
-            raise ValueError(f"Article {name} not found")
+            raise ValueError(f"Article {name} not found") from None
 
     def to_list(self) -> list[ArticleDto]:
         """Retrieves a list of all articles in the system.
@@ -74,11 +74,7 @@ class ArticleService(BaseServices):
         query = Article.select()
         query = query.order_by(Article.name.asc())
 
-        result = list()
-        for res in query:
-            result.append(ArticleDto.from_entity(res))
-
-        return result
+        return [ArticleDto.from_entity(res) for res in query]
 
     def update(self):
         """Updates an existing article.
@@ -145,8 +141,4 @@ class ArticleService(BaseServices):
 
         query = Model.select().where(Model.article == article)
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res))
-
-        return result
+        return [ModelDto.from_entity(res) for res in query]

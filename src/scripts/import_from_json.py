@@ -7,7 +7,7 @@ from pathlib import Path
 src_path = Path(__file__).parent.parent
 sys.path.insert(0, str(src_path))
 
-from dtos import (
+from dtos import (  # noqa: E402
     ArticleDto,
     CompartmentDto,
     DataDto,
@@ -15,7 +15,7 @@ from dtos import (
     ParamInfoDto,
     SituationDto,
 )
-from services import ServiceHandler
+from services import ServiceHandler  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -95,28 +95,26 @@ class JsonImporter:
             )
 
         # Parse compartments
-        compartments = []
-        for comp_data in data.get("compartments", []):
-            compartments.append(
-                CompartmentDto(
-                    name=comp_data.get("name", "").strip(),
-                    expression=comp_data.get("expression", "").strip(),
-                )
+        compartments = [
+            CompartmentDto(
+                name=comp_data.get("name", "").strip(),
+                expression=comp_data.get("expression", "").strip(),
             )
+            for comp_data in data.get("compartments", [])
+        ]
 
         # Parse parameters
-        params = []
-        for param_data in data.get("params", []):
-            params.append(
-                ParamInfoDto(
-                    name=param_data.get("name", "").strip(),
-                    linear=param_data.get("linear", False),
-                    symbol=param_data.get("symbol", "").strip(),
-                    meaning=param_data.get("meaning", "").strip(),
-                    min_value=param_data.get("min_value"),
-                    max_value=param_data.get("max_value"),
-                )
+        params = [
+            ParamInfoDto(
+                name=param_data.get("name", "").strip(),
+                linear=param_data.get("linear", False),
+                symbol=param_data.get("symbol", "").strip(),
+                meaning=param_data.get("meaning", "").strip(),
+                min_value=param_data.get("min_value"),
+                max_value=param_data.get("max_value"),
             )
+            for param_data in data.get("params", [])
+        ]
 
         return ModelInfoDto(
             name=name,

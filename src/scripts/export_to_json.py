@@ -7,8 +7,8 @@ from pathlib import Path
 src_path = Path(__file__).parent.parent
 sys.path.insert(0, str(src_path))
 
-from database import db, init_db
-from services import ServiceHandler
+from database import db, init_db  # noqa: E402
+from services import ServiceHandler  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)

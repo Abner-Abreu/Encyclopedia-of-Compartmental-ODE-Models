@@ -36,7 +36,7 @@ class DataTable:
         self,
         master,
         columns: list[dict[str, str]],
-        on_double_click: callable = None,
+        on_double_click: callable | None = None,
         height: int = 15,
     ):
         """Initializes the DataTable component.

@@ -1,6 +1,9 @@
-from database import ModelCompartment
+from typing import TYPE_CHECKING
 
 from .BaseDto import BaseDto
+
+if TYPE_CHECKING:
+    from database import ModelCompartment
 
 
 class CompartmentDto(BaseDto):

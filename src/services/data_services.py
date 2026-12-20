@@ -1,10 +1,13 @@
 import logging
-from datetime import date
+from typing import TYPE_CHECKING
 
 from peewee import DoesNotExist, IntegrityError
 
 from database import Data, Model, db
 from dtos import DataDto, ModelDto
+
+if TYPE_CHECKING:
+    from datetime import date
 
 from .base_services import BaseServices
 
@@ -43,7 +46,7 @@ class DataService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating data {name}: {e}")
-            raise ValueError(f"A Data with name '{name}' already exists")
+            raise ValueError(f"A Data with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Data:
         """Retrieves a data entry by its unique identifier.
@@ -62,7 +65,7 @@ class DataService(BaseServices):
             return Data.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Data {name} not found")
-            raise ValueError(f"Data {name} not found")
+            raise ValueError(f"Data {name} not found") from None
 
     def to_list(self) -> list[DataDto]:
         """Retrieves a list of all data entries in the system.
@@ -77,11 +80,7 @@ class DataService(BaseServices):
         query = Data.select()
         query = query.order_by(Data.name.asc())
 
-        result = list()
-        for res in query:
-            result.append(DataDto.from_entity(res))
-
-        return result
+        return [DataDto.from_entity(res) for res in query]
 
     def update(self):
         """Updates an existing data entry.
@@ -141,8 +140,4 @@ class DataService(BaseServices):
 
         query = Model.select().where(Model.data == data)
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res))
-
-        return result
+        return [ModelDto.from_entity(res) for res in query]

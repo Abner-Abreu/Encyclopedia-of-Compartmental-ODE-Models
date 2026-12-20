@@ -4,6 +4,8 @@ Exercises the main CLI group's behavior when invoked without a subcommand,
 and the handle_error function for JSON and human error rendering.
 """
 
+import contextlib
+import os
 import sys
 from pathlib import Path
 
@@ -30,7 +32,6 @@ from src.cli.main import cli, handle_error
 @pytest.fixture(autouse=True)
 def temp_database():
     """Reconfigure the global Peewee database to a temporary SQLite file."""
-    import os
     import tempfile
 
     if not db.is_closed():
@@ -70,10 +71,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

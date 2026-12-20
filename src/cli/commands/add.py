@@ -41,7 +41,7 @@ def _parse_date(value: str) -> date:
             f"Invalid date format: '{value}'. Expected YYYY-MM-DD.",
             error_code="INVALID_DATE",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
 
 @click.command("add")
@@ -82,7 +82,7 @@ def add_cmd(obj: Any, json_input: str | None, dry_run: bool, confirm_auto: bool)
             raise ValidationError(
                 f"Invalid JSON input: {exc}",
                 verbose_detail=str(exc),
-            )
+            ) from exc
 
         model_info = _parse_model_info(data)
     else:
@@ -110,7 +110,7 @@ def add_cmd(obj: Any, json_input: str | None, dry_run: bool, confirm_auto: bool)
         raise ServiceError(
             f"Failed to create model: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if not success:
         raise CLIError(
@@ -177,28 +177,26 @@ def _parse_model_info(data: dict[str, Any]) -> ModelInfoDto:
         )
 
     # Compartments
-    compartments = []
-    for comp_data in data.get("compartments", []):
-        compartments.append(
-            CompartmentDto(
-                name=comp_data.get("name", "").strip(),
-                expression=comp_data.get("expression", "").strip(),
-            )
+    compartments = [
+        CompartmentDto(
+            name=comp_data.get("name", "").strip(),
+            expression=comp_data.get("expression", "").strip(),
         )
+        for comp_data in data.get("compartments", [])
+    ]
 
     # Parameters
-    params = []
-    for param_data in data.get("params", []):
-        params.append(
-            ParamInfoDto(
-                name=param_data.get("name", "").strip(),
-                linear=param_data.get("linear", False),
-                symbol=param_data.get("symbol", "").strip(),
-                meaning=param_data.get("meaning", "").strip(),
-                min_value=param_data.get("min_value"),
-                max_value=param_data.get("max_value"),
-            )
+    params = [
+        ParamInfoDto(
+            name=param_data.get("name", "").strip(),
+            linear=param_data.get("linear", False),
+            symbol=param_data.get("symbol", "").strip(),
+            meaning=param_data.get("meaning", "").strip(),
+            min_value=param_data.get("min_value"),
+            max_value=param_data.get("max_value"),
         )
+        for param_data in data.get("params", [])
+    ]
 
     return ModelInfoDto(
         name=name,

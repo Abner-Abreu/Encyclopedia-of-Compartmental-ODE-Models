@@ -5,6 +5,7 @@ including search filtering, JSON import, JSON export, and
 import/export round-trip data preservation.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -76,10 +77,9 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+            db.close()
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

@@ -77,7 +77,7 @@ def search_cmd(
         raise CLIError(
             f"Search failed: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if obj.format == "json":
         render_json_list(

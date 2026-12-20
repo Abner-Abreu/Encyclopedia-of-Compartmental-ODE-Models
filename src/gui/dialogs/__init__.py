@@ -1,1 +1,1 @@
-from .model_dialog import ModelDialog
+from .model_dialog import ModelDialog  # noqa: F401

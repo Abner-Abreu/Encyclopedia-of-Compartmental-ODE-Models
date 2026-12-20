@@ -13,6 +13,7 @@ __all__ = [
     "Compartment",
     "Data",
     "Model",
+    "ModelCompartment",
     "ModelParam",
     "ModelSituation",
     "Param",

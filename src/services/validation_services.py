@@ -167,13 +167,12 @@ class ValidationService:
             if isinstance(param, ParamInfoDto):
                 min_val = param.min_value
                 max_val = param.max_value
-                if min_val is not None and max_val is not None:
-                    if min_val > max_val:
-                        logger.error(
-                            f"Invalid bounds for parameter '{param.name}': "
-                            f"min_value ({min_val}) cannot exceed max_value ({max_val})"
-                        )
-                        return False
+                if min_val is not None and max_val is not None and min_val > max_val:
+                    logger.error(
+                        f"Invalid bounds for parameter '{param.name}': "
+                        f"min_value ({min_val}) cannot exceed max_value ({max_val})"
+                    )
+                    return False
         return True
 
     def IsValidName(self, name: str) -> bool:

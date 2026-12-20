@@ -4,6 +4,7 @@ Exercises the import command's error-handling paths including missing models key
 non-object models, missing model name, dry-run human format, and human-format success.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -79,10 +80,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

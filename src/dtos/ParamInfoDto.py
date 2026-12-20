@@ -1,6 +1,9 @@
-from database import ModelParam
+from typing import TYPE_CHECKING
 
 from .ParamDto import ParamDto
+
+if TYPE_CHECKING:
+    from database import ModelParam
 
 
 class ParamInfoDto(ParamDto):

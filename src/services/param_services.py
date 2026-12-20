@@ -41,7 +41,7 @@ class ParamService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating param {name}: {e}")
-            raise ValueError(f"A Param with name '{name}' already exists")
+            raise ValueError(f"A Param with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Param:
         """Retrieves a parameter by its unique identifier.
@@ -60,7 +60,7 @@ class ParamService(BaseServices):
             return Param.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Param {name} not found")
-            raise ValueError(f"Param {name} not found")
+            raise ValueError(f"Param {name} not found") from None
 
     def to_list(self) -> list[ParamDto]:
         """Retrieves a list of all parameters in the system.
@@ -75,11 +75,7 @@ class ParamService(BaseServices):
         query = Param.select()
         query = query.order_by(Param.name.asc())
 
-        result = list()
-        for res in query:
-            result.append(ParamDto.from_entity(res))
-
-        return result
+        return [ParamDto.from_entity(res) for res in query]
 
     def update(self):
         """Updates an existing parameter.
@@ -139,11 +135,7 @@ class ParamService(BaseServices):
 
         query = ModelParam.select(ModelParam, Model).join(Model).where(ModelParam.param == param)
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res.model))
-
-        return result
+        return [ModelDto.from_entity(res.model) for res in query]
 
     def set_relation_to_model(
         self,
@@ -182,9 +174,8 @@ class ParamService(BaseServices):
 
         """
         # Validate bounds
-        if min_value is not None and max_value is not None:
-            if min_value > max_value:
-                raise ValueError(f"min_value ({min_value}) cannot exceed max_value ({max_value})")
+        if min_value is not None and max_value is not None and min_value > max_value:
+            raise ValueError(f"min_value ({min_value}) cannot exceed max_value ({max_value})")
 
         try:
             model_param = ModelParam.create(
@@ -206,4 +197,4 @@ class ParamService(BaseServices):
             )
             raise ValueError(
                 f"A relation Model: {modelName} - Param: {paramName} cannot be created"
-            )
+            ) from e

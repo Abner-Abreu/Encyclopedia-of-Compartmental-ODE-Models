@@ -9,7 +9,7 @@ def main():
     data.init_db()
     root = tk.Tk()
     service = ser.ServiceHandler()
-    app = App(root, service)
+    app = App(root, service)  # noqa: F841 - kept alive for tkinter mainloop
     root.mainloop()
 
 

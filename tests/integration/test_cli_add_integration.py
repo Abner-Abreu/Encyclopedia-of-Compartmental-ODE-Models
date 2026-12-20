@@ -4,6 +4,7 @@ Exercises the add command's error-handling paths including invalid dates,
 invalid JSON input, dry-run human format, duplicate models, and missing/too-short names.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -79,10 +80,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

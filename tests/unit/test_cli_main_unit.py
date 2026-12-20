@@ -4,6 +4,7 @@ Covers error handling in EncycloGroup.invoke, handle_error,
 --help-json output, no-subcommand behavior, and main().
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -75,10 +76,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

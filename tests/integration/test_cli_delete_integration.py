@@ -4,6 +4,7 @@ Exercises the delete command's error-handling paths including deleting a
 nonexistent model (JSON and human formats) and dry-run human output.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -79,10 +80,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

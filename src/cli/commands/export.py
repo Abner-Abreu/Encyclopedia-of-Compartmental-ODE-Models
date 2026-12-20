@@ -33,7 +33,7 @@ def export_cmd(obj: Any, output: Path) -> None:
         raise CLIError(
             f"Failed to retrieve models for export: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     export_data = {
         "exported_at": datetime.now(UTC).isoformat() + "Z",
@@ -49,7 +49,7 @@ def export_cmd(obj: Any, output: Path) -> None:
             raise CLIError(
                 f"Failed to retrieve details for model '{model_dto.name}': {exc}",
                 verbose_detail=str(exc),
-            )
+            ) from exc
 
         model_dict = {
             "name": info.name,
@@ -93,7 +93,7 @@ def export_cmd(obj: Any, output: Path) -> None:
         raise ExportError(
             f"Failed to write export file: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if obj.format == "json":
         render_json_success(

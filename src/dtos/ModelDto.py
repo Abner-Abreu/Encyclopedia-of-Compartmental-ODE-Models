@@ -1,9 +1,12 @@
-from database import Model
+from typing import TYPE_CHECKING
 
 from .ArticleDto import ArticleDto
 from .BaseDto import BaseDto
 from .DataDto import DataDto
 from .SituationDto import SituationDto
+
+if TYPE_CHECKING:
+    from database import Model
 
 
 class ModelDto(BaseDto):
@@ -47,10 +50,7 @@ class ModelDto(BaseDto):
             ModelDto: Dto with full information about the model.
 
         """
-        if model.data:
-            data = DataDto.from_entity(model.data)
-        else:
-            data = None
+        data = DataDto.from_entity(model.data) if model.data else None
 
         return ModelDto(
             name=model.name,

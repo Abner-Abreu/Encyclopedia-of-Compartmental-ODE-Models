@@ -4,6 +4,7 @@ Covers import command including dry-run validation, invalid files,
 and human format output.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -74,10 +75,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture

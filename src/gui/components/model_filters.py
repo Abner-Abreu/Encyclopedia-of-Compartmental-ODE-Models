@@ -37,7 +37,7 @@ class ModelFilters:
 
     """
 
-    def __init__(self, master, on_filter: callable, on_clear: callable = None):
+    def __init__(self, master, on_filter: callable, on_clear: callable | None = None):
         """Initializes the ModelFilters component.
 
         Args:

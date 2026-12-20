@@ -40,7 +40,7 @@ class SituationService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating situation {name}: {e}")
-            raise ValueError(f"A Situation with name '{name}' already exists")
+            raise ValueError(f"A Situation with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Situation:
         """Retrieves a situation by its unique identifier.
@@ -59,7 +59,7 @@ class SituationService(BaseServices):
             return Situation.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Situation {name} not found")
-            raise ValueError(f"Situation {name} not found")
+            raise ValueError(f"Situation {name} not found") from None
 
     def to_list(self) -> list[SituationDto]:
         """Retrieves a list of all situations in the system.
@@ -74,11 +74,7 @@ class SituationService(BaseServices):
         query = Situation.select()
         query = query.order_by(Situation.name.asc())
 
-        result = list()
-        for res in query:
-            result.append(SituationDto.from_entity(res))
-
-        return result
+        return [SituationDto.from_entity(res) for res in query]
 
     def update(self):
         """Updates an existing situation.
@@ -138,8 +134,4 @@ class SituationService(BaseServices):
 
         query = Model.select().where(Model.situation == situation)
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res))
-
-        return result
+        return [ModelDto.from_entity(res) for res in query]
