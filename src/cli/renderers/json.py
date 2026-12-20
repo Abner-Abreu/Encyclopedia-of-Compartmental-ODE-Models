@@ -66,10 +66,11 @@ def render_json_list(
     """Render a list of models as JSON."""
     data = []
     for m in models:
+        article = getattr(m, "article", None)
         item = {
             "name": m.name,
-            "article": getattr(m, "article_name", None),
-            "date": str(getattr(m, "article_date", None)),
+            "article": getattr(article, "name", None) if article else None,
+            "date": str(getattr(article, "date", None)) if article else None,
         }
         data.append(item)
 

@@ -42,10 +42,11 @@ def render_list_human(
         table.add_column("Date", style="yellow")
 
         for m in models:
+            article = getattr(m, "article", None)
             table.add_row(
                 m.name,
-                getattr(m, "article_name", "N/A"),
-                str(getattr(m, "article_date", "N/A")),
+                getattr(article, "name", "N/A") if article else "N/A",
+                str(getattr(article, "date", "N/A")) if article else "N/A",
             )
 
         console.print(table)

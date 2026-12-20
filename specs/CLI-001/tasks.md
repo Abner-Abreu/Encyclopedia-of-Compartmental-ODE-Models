@@ -2,29 +2,29 @@
 
 ## Phase 0: Foundation & Contract Definition
 
-- [ ] 0.1 Create `specs/CLI-001/requirements.md` — CLI specification
-- [ ] 0.2 Create `specs/CLI-001/design.md` — architecture and module structure
-- [ ] 0.3 Create `specs/CLI-001/tasks.md` — this file
-- [ ] 0.3 Create `src/cli/__init__.py` — CLI package init
-- [ ] 0.4 Create `src/cli/main.py` — Click entry point with global flags
-- [ ] 0.5 Create `src/cli/config.py` — CLI configuration (paths, defaults)
-- [ ] 0.6 Create `src/cli/errors.py` — custom CLI exceptions with error codes
-- [ ] 0.7 Create `src/cli/commands/__init__.py` — commands package
-- [ ] 0.8 Create `src/cli/renderers/__init__.py` — renderers package
-- [ ] 0.9 Create `src/cli/validators/__init__.py` — validators package
-- [ ] 0.10 Update `requirements.txt` with click, rich, pydantic
-- [ ] 0.11 Verify scaffold: `python -m src.cli.main --help` runs
+- [x] 0.1 Create `specs/CLI-001/requirements.md` — CLI specification
+- [x] 0.2 Create `specs/CLI-001/design.md` — architecture and module structure
+- [x] 0.3 Create `specs/CLI-001/tasks.md` — this file
+- [x] 0.3 Create `src/cli/__init__.py` — CLI package init
+- [x] 0.4 Create `src/cli/main.py` — Click entry point with global flags
+- [x] 0.5 Create `src/cli/config.py` — CLI configuration (paths, defaults)
+- [x] 0.6 Create `src/cli/errors.py` — custom CLI exceptions with error codes
+- [x] 0.7 Create `src/cli/commands/__init__.py` — commands package
+- [x] 0.8 Create `src/cli/renderers/__init__.py` — renderers package
+- [x] 0.9 Create `src/cli/validators/__init__.py` — validators package
+- [x] 0.10 Update `requirements.txt` with click, rich, pydantic
+- [x] 0.11 Verify scaffold: `python -m src.cli.main --help` runs
 
 ## Phase 1: Core Commands & Database Layer
 
-- [ ] 1.1 Create `src/cli/commands/add.py` — model creation command
-- [ ] 1.2 Create `src/cli/commands/list.py` — model listing command
-- [ ] 1.3 Create `src/cli/commands/view.py` — model detail command
-- [ ] 1.4 Create `src/cli/commands/delete.py` — model deletion command
-- [ ] 1.5 Review `src/database/` models for CLI-friendly queries
-- [ ] 1.6 Add search indexes if needed
-- [ ] 1.7 Write unit tests for CRUD commands (in-memory SQLite)
-- [ ] 1.8 Verify: all CRUD operations work via CLI
+- [x] 1.1 Create `src/cli/commands/add.py` — model creation command
+- [x] 1.2 Create `src/cli/commands/list.py` — model listing command
+- [x] 1.3 Create `src/cli/commands/view.py` — model detail command
+- [x] 1.4 Create `src/cli/commands/delete.py` — model deletion command
+- [x] 1.5 Review `src/database/` models for CLI-friendly queries
+- [x] 1.6 Add search indexes if needed
+- [x] 1.7 Write unit tests for CRUD commands (in-memory SQLite)
+- [x] 1.8 Verify: all CRUD operations work via CLI
 
 ## Phase 2: Import/Export & Search
 

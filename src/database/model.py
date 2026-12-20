@@ -37,18 +37,19 @@ class Model(BaseModel):
     article = ForeignKeyField(
         Article, 
         backref='models',
-        on_delete='SET NULL')
+        on_delete='SET NULL',
+        index=True)
     situation = ForeignKeyField(
         Situation, 
         backref='models',
-        on_delete='SET NULL'
-        )
+        on_delete='SET NULL',
+        index=True)
     data = ForeignKeyField(
         Data, 
         null=True,
         backref='models',
-        on_delete='SET NULL'
-        ) 
+        on_delete='SET NULL',
+        index=True) 
 
     def __str__(self):
         """
