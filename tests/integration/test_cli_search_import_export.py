@@ -1,0 +1,425 @@
+"""Integration tests for CLI Phase 2: search, import, export commands.
+
+Tests the full CLI flow end-to-end using temporary SQLite databases,
+including search filtering, JSON import, JSON export, and
+import/export round-trip data preservation.
+"""
+
+import json
+import os
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+# Ensure the project root and src/ are importable.
+sys.path.insert(0, str(Path(__file__).parent.parent.parent))
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
+
+from database.database_config import db  # noqa: E402
+from database import (  # noqa: E402
+    Model,
+    Compartment,
+    Param,
+    Article,
+    Situation,
+    Data,
+    ModelCompartment,
+    ModelParam,
+)
+from src.cli.main import cli  # noqa: E402
+
+
+# ---------------------------------------------------------------------------
+# Fixtures
+# ---------------------------------------------------------------------------
+
+@pytest.fixture(autouse=True)
+def temp_database():
+    """Reconfigure the global Peewee database to a temporary SQLite file."""
+    if not db.is_closed():
+        db.close()
+
+    fd, path = tempfile.mkstemp(suffix=".db")
+    os.close(fd)
+
+    try:
+        db.init(path)
+        db.connect()
+        db.create_tables(
+            [
+                Model,
+                Compartment,
+                Param,
+                Article,
+                Situation,
+                Data,
+                ModelCompartment,
+                ModelParam,
+            ]
+        )
+        yield
+    finally:
+        if not db.is_closed():
+            db.drop_tables(
+                [
+                    Model,
+                    Compartment,
+                    Param,
+                    Article,
+                    Situation,
+                    Data,
+                    ModelCompartment,
+                    ModelParam,
+                ]
+            )
+            db.close()
+        try:
+            os.unlink(path)
+        except OSError:
+            pass
+
+
+@pytest.fixture
+def runner():
+    """Provide a Click CliRunner instance."""
+    return CliRunner()
+
+
+# ---------------------------------------------------------------------------
+# Test data
+# ---------------------------------------------------------------------------
+
+MODEL_A_JSON = (
+    '{"name": "model_alpha_01",'
+    '"situation": {"name": "sit_alpha", "description": "Alpha situation"},'
+    '"article": {"name": "art_alpha", "author": "Test Author", "date": "2024-01-01"},'
+    '"data": {"name": "dat_alpha", "place": "Lab A", "date": "2024-01-01", "source": "url-a"},'
+    '"compartments": [{"name": "comp_a1", "expression": "dA/dt = -k*A"}],'
+    '"params": [{"name": "param_a1", "linear": true, "symbol": "k",'
+    '"meaning": "rate constant", "min_value": 0, "max_value": 100}]}'
+)
+
+MODEL_B_JSON = (
+    '{"name": "model_beta_02",'
+    '"situation": {"name": "sit_beta", "description": "Beta situation"},'
+    '"article": {"name": "art_beta", "author": "Author Two", "date": "2024-02-01"},'
+    '"compartments": [{"name": "comp_beta_01", "expression": "dB/dt = -b*B*I"}],'
+    '"params": [{"name": "param_b1", "linear": false, "symbol": "beta",'
+    '"meaning": "transmission rate"}]}'
+)
+
+MODEL_C_JSON = (
+    '{"name": "model_gamma_03",'
+    '"situation": {"name": "sit_gamma", "description": "Gamma situation"},'
+    '"article": {"name": "art_gamma", "author": "Third Author", "date": "2024-03-01"},'
+    '"compartments": [{"name": "comp_gamma_01", "expression": "dC/dt = r*C*(1-C/K)"}],'
+    '"params": [{"name": "param_c1", "linear": false, "symbol": "r",'
+    '"meaning": "growth rate"}, {"name": "param_c2", "linear": false,'
+    '"symbol": "K", "meaning": "carrying capacity"}]}'
+)
+
+
+def _invoke_add(runner, model_json: str, fmt: str = "json"):
+    """Helper to invoke the add command (global --format before subcommand)."""
+    return runner.invoke(
+        cli, ["--format", fmt, "add", "--json", model_json]
+    )
+
+
+def _parse_json_output(result) -> dict:
+    """Parse Click runner output as JSON."""
+    return json.loads(result.output)
+
+
+# ---------------------------------------------------------------------------
+# search command
+# ---------------------------------------------------------------------------
+
+def test_search_name_filter_json(runner):
+    """Search by name contains returns matching models as JSON."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    _invoke_add(runner, MODEL_C_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--name-contains", "alpha"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["command"] == "search"
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_alpha_01"
+
+
+def test_search_parameter_filter_json(runner):
+    """Search by parameter name contains returns matching models."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--parameter-contains", "param_b"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_beta_02"
+
+
+def test_search_all_linear_filter_json(runner):
+    """Search --all-linear returns only models with all linear parameters."""
+    _invoke_add(runner, MODEL_A_JSON)   # all linear
+    _invoke_add(runner, MODEL_B_JSON)   # not all linear
+    _invoke_add(runner, MODEL_C_JSON)   # not all linear
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--all-linear"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_alpha_01"
+
+
+def test_search_compartment_filter_json(runner):
+    """Search by compartment name contains returns matching models."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--compartment-contains", "comp_a"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_alpha_01"
+
+
+def test_search_article_filter_json(runner):
+    """Search by article name contains returns matching models."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--article-contains", "art_beta"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 1
+    assert output["data"][0]["name"] == "model_beta_02"
+
+
+def test_search_no_results_json(runner):
+    """Search with no matches returns empty list."""
+    _invoke_add(runner, MODEL_A_JSON)
+    result = runner.invoke(
+        cli, ["--format", "json", "search", "--name-contains", "nonexistent"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 0
+    assert output["data"] == []
+
+
+# ---------------------------------------------------------------------------
+# import command
+# ---------------------------------------------------------------------------
+
+def test_import_from_json_file_json(runner, tmp_path):
+    """Import models from a JSON file via CLI."""
+    import_file = tmp_path / "import_test.json"
+    import_data = {
+        "models": [
+            json.loads(MODEL_A_JSON),
+            json.loads(MODEL_B_JSON),
+        ]
+    }
+    import_file.write_text(json.dumps(import_data), encoding="utf-8")
+
+    result = runner.invoke(
+        cli, ["--format", "json", "import", str(import_file)]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["command"] == "import"
+    assert output["data"]["status"] == "imported"
+
+    # Verify both models were imported
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 2
+
+
+def test_import_dry_run_json(runner, tmp_path):
+    """Import --dry-run validates without persisting."""
+    import_file = tmp_path / "import_dry.json"
+    import_data = {"models": [json.loads(MODEL_A_JSON)]}
+    import_file.write_text(json.dumps(import_data), encoding="utf-8")
+
+    result = runner.invoke(
+        cli, ["--format", "json", "import", str(import_file), "--dry-run"]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["data"]["dry_run"] is True
+
+    # Verify nothing was persisted
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 0
+
+
+def test_import_invalid_file(runner):
+    """Import from a non-existent file fails."""
+    result = runner.invoke(
+        cli, ["--format", "json", "import", "/nonexistent/path.json"]
+    )
+    assert result.exit_code != 0
+
+
+def test_import_malformed_json(runner, tmp_path):
+    """Import from a malformed JSON file fails."""
+    import_file = tmp_path / "bad.json"
+    import_file.write_text("not valid json", encoding="utf-8")
+
+    result = runner.invoke(
+        cli, ["--format", "json", "import", str(import_file)]
+    )
+    assert result.exit_code != 0
+
+
+# ---------------------------------------------------------------------------
+# export command
+# ---------------------------------------------------------------------------
+
+def test_export_to_json_file_json(runner, tmp_path):
+    """Export all models to a JSON file."""
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+
+    export_file = tmp_path / "export_test.json"
+    result = runner.invoke(
+        cli, ["--format", "json", "export", "--output", str(export_file)]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["meta"]["command"] == "export"
+    assert output["data"]["models_exported"] == 2
+
+    # Verify the exported file contents
+    exported = json.loads(export_file.read_text(encoding="utf-8"))
+    assert exported["total_models"] == 2
+    assert len(exported["models"]) == 2
+    names = [m["name"] for m in exported["models"]]
+    assert "model_alpha_01" in names
+    assert "model_beta_02" in names
+
+
+def test_export_empty_database_json(runner, tmp_path):
+    """Export when no models exist produces empty file."""
+    export_file = tmp_path / "export_empty.json"
+    result = runner.invoke(
+        cli, ["--format", "json", "export", "--output", str(export_file)]
+    )
+    assert result.exit_code == 0, result.output
+    output = _parse_json_output(result)
+    assert output["data"]["models_exported"] == 0
+
+    exported = json.loads(export_file.read_text(encoding="utf-8"))
+    assert exported["total_models"] == 0
+    assert exported["models"] == []
+
+
+def test_export_missing_output_option(runner):
+    """Export without --output fails."""
+    result = runner.invoke(cli, ["--format", "json", "export"])
+    assert result.exit_code != 0
+
+
+# ---------------------------------------------------------------------------
+# Import/export round-trip
+# ---------------------------------------------------------------------------
+
+def test_import_export_round_trip_preserves_data(runner, tmp_path):
+    """Import then export preserves all model data."""
+    # Add models via CLI
+    _invoke_add(runner, MODEL_A_JSON)
+    _invoke_add(runner, MODEL_B_JSON)
+    _invoke_add(runner, MODEL_C_JSON)
+
+    # Export to file
+    export_file = tmp_path / "roundtrip.json"
+    result = runner.invoke(
+        cli, ["--format", "json", "export", "--output", str(export_file)]
+    )
+    assert result.exit_code == 0, result.output
+
+    # Read exported data
+    exported = json.loads(export_file.read_text(encoding="utf-8"))
+    assert exported["total_models"] == 3
+
+    # Clear database by deleting all models
+    for m in exported["models"]:
+        runner.invoke(
+            cli, ["--format", "json", "delete", m["name"], "--confirm-auto"]
+        )
+
+    # Verify database is empty
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 0
+
+    # Re-import from exported file
+    result = runner.invoke(
+        cli, ["--format", "json", "import", str(export_file)]
+    )
+    assert result.exit_code == 0, result.output
+
+    # Verify all models are back
+    result = runner.invoke(cli, ["--format", "json", "list"])
+    output = _parse_json_output(result)
+    assert output["meta"]["total"] == 3
+    names = [m["name"] for m in output["data"]]
+    assert "model_alpha_01" in names
+    assert "model_beta_02" in names
+    assert "model_gamma_03" in names
+
+
+def test_import_export_round_trip_detail_preservation(runner, tmp_path):
+    """Round-trip preserves model details (compartments, params, article, data)."""
+    _invoke_add(runner, MODEL_A_JSON)
+
+    export_file = tmp_path / "detail_roundtrip.json"
+    runner.invoke(
+        cli, ["--format", "json", "export", "--output", str(export_file)]
+    )
+
+    # View original model details
+    result = runner.invoke(
+        cli, ["--format", "json", "view", "model_alpha_01"]
+    )
+    original = _parse_json_output(result)["data"]
+
+    # Delete and re-import
+    runner.invoke(
+        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
+    )
+    runner.invoke(
+        cli, ["--format", "json", "import", str(export_file)]
+    )
+
+    # View re-imported model details
+    result = runner.invoke(
+        cli, ["--format", "json", "view", "model_alpha_01"]
+    )
+    reimported = _parse_json_output(result)["data"]
+
+    # Compare key details
+    assert reimported["name"] == original["name"]
+    assert reimported["article"]["name"] == original["article"]["name"]
+    assert reimported["article"]["author"] == original["article"]["author"]
+    assert reimported["situation"]["name"] == original["situation"]["name"]
+    assert len(reimported["compartments"]) == len(original["compartments"])
+    assert reimported["compartments"][0]["name"] == original["compartments"][0]["name"]
+    assert reimported["compartments"][0]["expression"] == original["compartments"][0]["expression"]
+    assert len(reimported["params"]) == len(original["params"])
+    assert reimported["params"][0]["name"] == original["params"][0]["name"]
+    assert reimported["params"][0]["symbol"] == original["params"][0]["symbol"]
+    assert reimported["params"][0]["linear"] == original["params"][0]["linear"]
