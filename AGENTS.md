@@ -53,7 +53,7 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - File suffix: append `_unit` to test files in `tests/unit/` and `_integration` to test files in `tests/integration/` (e.g. `test_cli_add_unit.py`, `test_cli_add_integration.py`).
 - Minimum coverage: unit >=90%, integration >=70%.
 - tests/unit uses in-memory SQLite; tests/integration uses temporary SQLite fixtures (conftest).
-- Before commit: pytest + pip-audit must pass.
+- Before commit: pytest + pip-audit + ruff check must pass.
 
 ## Guardrails (Never do)
 
