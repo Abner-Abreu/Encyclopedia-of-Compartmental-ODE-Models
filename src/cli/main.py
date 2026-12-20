@@ -53,6 +53,45 @@ EXIT_NOT_FOUND = 3
 
 
 # ---------------------------------------------------------------------------
+# Click group with built-in error rendering
+# ---------------------------------------------------------------------------
+
+class EncycloGroup(click.Group):
+    """Custom Click group that catches CLI errors and renders them
+    according to the requested output format (human or json)."""
+
+    def invoke(self, ctx: click.Context) -> object:
+        try:
+            return super().invoke(ctx)
+        except CLIError as exc:
+            from .renderers.json import render_json_error
+            from .renderers.human import render_human_error
+
+            fmt = getattr(ctx.obj, "format", "human") if ctx.obj else "human"
+            verbose = getattr(ctx.obj, "verbose", False) if ctx.obj else False
+
+            if isinstance(exc, ValidationError):
+                code = EXIT_VALIDATION
+                error_code = "VALIDATION_ERROR"
+            elif isinstance(exc, NotFoundError):
+                code = EXIT_NOT_FOUND
+                error_code = "NOT_FOUND"
+            elif isinstance(exc, CLIError):
+                code = EXIT_ERROR
+                error_code = exc.error_code
+            else:
+                code = EXIT_ERROR
+                error_code = "INTERNAL_ERROR"
+
+            if fmt == "json":
+                render_json_error(error_code, str(exc), verbose=verbose)
+            else:
+                render_human_error(error_code, str(exc), verbose=verbose)
+
+            ctx.exit(code)
+
+
+# ---------------------------------------------------------------------------
 # Click context object
 # ---------------------------------------------------------------------------
 
@@ -116,7 +155,7 @@ def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> i
 # CLI group
 # ---------------------------------------------------------------------------
 
-@click.group(name="encyclopedia")
+@click.group(name="encyclopedia", cls=EncycloGroup)
 @click.option(
     "--db-path",
     type=click.Path(exists=False, dir_okay=False, path_type=str),
