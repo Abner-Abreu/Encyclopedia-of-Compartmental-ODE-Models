@@ -45,16 +45,16 @@
 
 ## Phase 4: AI Agent Optimizations
 
-- [ ] 4.1 Add `--dry-run` flag to mutating commands
-- [ ] 4.2 Add `--confirm-auto` flag to skip confirmations
-- [ ] 4.3 Add `--help-json` for machine-readable command discovery
-- [ ] 4.4 Add shell completion scripts (bash, zsh, fish, PowerShell)
-- [ ] 4.5 Verify: AI agent can complete full workflow using JSON only
+- [x] 4.1 Add `--dry-run` flag to mutating commands
+- [x] 4.2 Add `--confirm-auto` flag to skip confirmations
+- [x] 4.3 Add `--help-json` for machine-readable command discovery
+- [x] 4.4 Add shell completion scripts (bash, zsh, fish, PowerShell)
+- [x] 4.5 Verify: AI agent can complete full workflow using JSON only
 
 ## Phase 5: Packaging, Docs & Polish
 
 - [ ] 5.1 Update `pyproject.toml` / `setup.cfg` with CLI entry point
-- [ ] 5.2 Create `docs/cli_usage.md` — human tutorial
+- [x] 5.2 Create `docs/cli_usage.md` — human tutorial
 - [ ] 5.3 Create `docs/cli_ai_agent.md` — AI agent integration guide
 - [ ] 5.4 Update `AGENTS.md` with CLI agent instructions
 - [ ] 5.5 Run full test suite + `pip-audit` + linting
