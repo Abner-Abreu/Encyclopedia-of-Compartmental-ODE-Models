@@ -97,12 +97,13 @@ class ValidationService:
         elif not self.IsValidDate(model_info.article.date):
             logger.error(f"Invalid Article Date: {model_info.article.date}")
             return False
-        elif not self.IsValidName(model_info.data.name):
-            logger.error(f"Invalid Data Name: {model_info.data.name}")
-            return False
-        elif not self.IsValidDate(model_info.data.date):
-            logger.error(f"Invalid Data Date: {model_info.data.date}")
-            return False
+        elif model_info.data is not None:
+            if not self.IsValidName(model_info.data.name):
+                logger.error(f"Invalid Data Name: {model_info.data.name}")
+                return False
+            if not self.IsValidDate(model_info.data.date):
+                logger.error(f"Invalid Data Date: {model_info.data.date}")
+                return False
         elif not self.validate_compartments_name(model_info.compartments):
             return False
         elif not self.validate_parameters_name(model_info.params):
