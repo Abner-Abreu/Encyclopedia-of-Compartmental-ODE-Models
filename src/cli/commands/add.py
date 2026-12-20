@@ -4,6 +4,7 @@ Supports both interactive mode (prompting for fields) and non-interactive
 mode via --json for AI agent scripting.
 """
 
+from datetime import date
 from typing import Any, Dict, Optional
 
 import click
@@ -18,6 +19,28 @@ from src.dtos import (
     DataDto,
 )
 from src.cli.errors import CLIError, ValidationError, ServiceError
+
+
+def _parse_date(value: str) -> date:
+    """Parse an ISO-format date string into a ``date`` object.
+
+    Args:
+        value: Date string in YYYY-MM-DD format.
+
+    Returns:
+        A date object.
+
+    Raises:
+        ValidationError: If the string is not a valid ISO date.
+    """
+    try:
+        return date.fromisoformat(value.strip())
+    except (ValueError, AttributeError) as exc:
+        raise ValidationError(
+            f"Invalid date format: '{value}'. Expected YYYY-MM-DD.",
+            error_code="INVALID_DATE",
+            verbose_detail=str(exc),
+        )
 
 
 @click.command("add")
@@ -129,7 +152,7 @@ def _parse_model_info(data: Dict[str, Any]) -> ModelInfoDto:
     article = ArticleDto(
         name=art_data.get("name", "ART_DEFAULT"),
         author=art_data.get("author", "Unknown"),
-        date=art_data.get("date", "2024-01-01"),
+        date=_parse_date(art_data.get("date", "2024-01-01")),
     )
 
     # Data (optional)
@@ -139,7 +162,7 @@ def _parse_model_info(data: Dict[str, Any]) -> ModelInfoDto:
         data_entry = DataDto(
             name=dat_data.get("name", "DAT_DEFAULT"),
             place=dat_data.get("place", "Unknown"),
-            date=dat_data.get("date", ""),
+            date=_parse_date(dat_data.get("date", "2024-01-01")),
             source=dat_data.get("source", ""),
         )
 
