@@ -30,17 +30,16 @@ Example:
     encyclopedia list --format json
     encyclopedia add --json '{"name": "...", ...}'
     encyclopedia view model-123 --format human
+
 """
 
 import sys
-from typing import Optional
 
 import click
 
 from . import __version__
 from .config import CLIConfig
-from .errors import CLIError, ValidationError, NotFoundError, ServiceError
-
+from .errors import CLIError, NotFoundError, ValidationError
 
 # ---------------------------------------------------------------------------
 # Exit codes
@@ -56,6 +55,7 @@ EXIT_NOT_FOUND = 3
 # Click group with built-in error rendering
 # ---------------------------------------------------------------------------
 
+
 class EncycloGroup(click.Group):
     """Custom Click group that catches CLI errors and renders them
     according to the requested output format (human or json)."""
@@ -64,8 +64,8 @@ class EncycloGroup(click.Group):
         try:
             return super().invoke(ctx)
         except CLIError as exc:
-            from .renderers.json import render_json_error
             from .renderers.human import render_human_error
+            from .renderers.json import render_json_error
 
             fmt = getattr(ctx.obj, "format", "human") if ctx.obj else "human"
             verbose = getattr(ctx.obj, "verbose", False) if ctx.obj else False
@@ -95,16 +95,17 @@ class EncycloGroup(click.Group):
 # Click context object
 # ---------------------------------------------------------------------------
 
+
 class CliContext:
     """Holds CLI state shared across commands."""
 
     def __init__(
         self,
-        db_path: Optional[str] = None,
+        db_path: str | None = None,
         fmt: str = "human",
         verbose: bool = False,
         quiet: bool = False,
-        config_path: Optional[str] = None,
+        config_path: str | None = None,
     ) -> None:
         self.config = CLIConfig(db_path=db_path, config_path=config_path)
         self.format = fmt
@@ -116,6 +117,7 @@ class CliContext:
 # Error handler
 # ---------------------------------------------------------------------------
 
+
 def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> int:
     """Render an exception and return the appropriate exit code.
 
@@ -126,9 +128,10 @@ def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> i
 
     Returns:
         Exit code corresponding to the error type.
+
     """
-    from .renderers.json import render_json_error
     from .renderers.human import render_human_error
+    from .renderers.json import render_json_error
 
     if isinstance(exc, ValidationError):
         code = EXIT_VALIDATION
@@ -154,6 +157,7 @@ def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> i
 # ---------------------------------------------------------------------------
 # CLI group
 # ---------------------------------------------------------------------------
+
 
 @click.group(name="encyclopedia", cls=EncycloGroup, invoke_without_command=True)
 @click.option(
@@ -199,11 +203,11 @@ def handle_error(exc: Exception, fmt: str = "human", verbose: bool = False) -> i
 @click.pass_context
 def cli(
     ctx: click.Context,
-    db_path: Optional[str],
+    db_path: str | None,
     format: str,
     verbose: bool,
     quiet: bool,
-    config: Optional[str],
+    config: str | None,
     help_json: bool,
 ) -> None:
     """Encyclopedia of Compartmental ODE Models - CLI.
@@ -258,16 +262,17 @@ def cli(
 # Command registration
 # ---------------------------------------------------------------------------
 
+
 def register_commands() -> None:
     """Import and register all CLI commands with the main group."""
     # Import here to avoid circular imports
     from src.cli.commands.add import add_cmd
-    from src.cli.commands.list import list_cmd
-    from src.cli.commands.view import view_cmd
     from src.cli.commands.delete import delete_cmd
-    from src.cli.commands.search import search_cmd
-    from src.cli.commands.import_ import import_cmd
     from src.cli.commands.export import export_cmd
+    from src.cli.commands.import_ import import_cmd
+    from src.cli.commands.list import list_cmd
+    from src.cli.commands.search import search_cmd
+    from src.cli.commands.view import view_cmd
 
     cli.add_command(add_cmd)
     cli.add_command(list_cmd)
@@ -286,11 +291,13 @@ register_commands()
 # Entry point
 # ---------------------------------------------------------------------------
 
+
 def main() -> int:
     """Main entry point for the encyclopedia CLI.
 
     Returns:
         Exit code (0=success, 1=error, 2=validation, 3=not found).
+
     """
     try:
         cli(obj={})  # type: ignore[call-arg]

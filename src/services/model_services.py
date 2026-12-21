@@ -1,42 +1,34 @@
-from peewee import DoesNotExist, IntegrityError, fn, JOIN
-
-from database import (Model,
-                      Compartment, 
-                      Param,
-                      ModelCompartment,
-                      ModelParam,
-                      db)
-
-from dtos import (ArticleDto,
-                  CompartmentDto,
-                  DataDto,
-                  ModelDto,
-                  ModelInfoDto,
-                  ParamInfoDto,
-                  SituationDto,
-                  FiltersDto)
 import logging
+
+from peewee import JOIN, DoesNotExist, IntegrityError, fn
+
+from database import Compartment, Model, ModelCompartment, ModelParam, Param, db
+from dtos import (
+    ArticleDto,
+    CompartmentDto,
+    DataDto,
+    FiltersDto,
+    ModelDto,
+    ModelInfoDto,
+    ParamInfoDto,
+    SituationDto,
+)
 
 from .base_services import BaseServices
 
 logger = logging.getLogger(__name__)
 
+
 class ModelService(BaseServices):
-    """
-    Service class for managing Model entities and their relationships.
+    """Service class for managing Model entities and their relationships.
 
     This service provides CRUD operations for Model entities as well as
     methods for retrieving all related entities associated with a model:
     compartments, parameters (with metadata), article, situation, and data.
     """
 
-    def create(self, 
-               name: str,
-               situation: str,
-               article: str,
-               data: str | None) -> Model:
-        """
-        Creates a new model.
+    def create(self, name: str, situation: str, article: str, data: str | None) -> Model:
+        """Creates a new model.
 
         Args:
             name: Unique identifier of the model (primary key).
@@ -46,23 +38,20 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If a model with the same name already exists.
+
         """
         try:
-            model = Model.create(name=name,
-                                 situation=situation,
-                                 article=article,
-                                 data=data)
+            model = Model.create(name=name, situation=situation, article=article, data=data)
             logger.info(f"Model created: {name}")
 
             return model
 
         except IntegrityError as e:
             logger.error(f"Error when creating model {name}: {e}")
-            raise ValueError(f"A model with name '{name}' already exists")
+            raise ValueError(f"A model with name '{name}' already exists") from e
 
     def get_by_id(self, name: str) -> Model:
-        """
-        Retrieves a model by its unique identifier.
+        """Retrieves a model by its unique identifier.
 
         Args:
             name: The unique identifier of the model to retrieve.
@@ -72,16 +61,16 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         try:
             return Model.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Model {name} not found")
-            raise ValueError(f"Model {name} not found")
+            raise ValueError(f"Model {name} not found") from None
 
     def to_list(self, filters: FiltersDto | None = None) -> list[ModelDto]:
-        """
-        Retrieves a list of models with optional filtering.
+        """Retrieves a list of models with optional filtering.
 
         The filters parameter allows filtering by:
             - Model name (partial match)
@@ -104,6 +93,7 @@ class ModelService(BaseServices):
             For filters that involve related entities (parameter, compartment,
             situation, article), subqueries are used to efficiently filter
             the results without joining all tables at once.
+
         """
         query = Model.select()
 
@@ -112,17 +102,19 @@ class ModelService(BaseServices):
                 query = query.where(Model.name.contains(filters.name_contains))
 
             if filters.parameter_contains:
-                subquery = (ModelParam
-                            .select(ModelParam.model)
-                            .join(Param, JOIN.LEFT_OUTER)
-                            .where(Param.name.contains(filters.parameter_contains)))
+                subquery = (
+                    ModelParam.select(ModelParam.model)
+                    .join(Param, JOIN.LEFT_OUTER)
+                    .where(Param.name.contains(filters.parameter_contains))
+                )
                 query = query.where(Model.name.in_(subquery))
 
             if filters.compartment_contains:
-                subquery = (ModelCompartment
-                            .select(ModelCompartment.model)
-                            .join(Compartment, JOIN.LEFT_OUTER)
-                            .where(Compartment.name.contains(filters.compartment_contains)))
+                subquery = (
+                    ModelCompartment.select(ModelCompartment.model)
+                    .join(Compartment, JOIN.LEFT_OUTER)
+                    .where(Compartment.name.contains(filters.compartment_contains))
+                )
                 query = query.where(Model.name.in_(subquery))
 
             if filters.situation_contains:
@@ -132,36 +124,32 @@ class ModelService(BaseServices):
                 query = query.where(Model.article.contains(filters.article_contains))
 
             if filters.all_linear:
-                query = query.where(~fn.EXISTS(
-                    ModelParam
-                    .select()
-                    .where((ModelParam.model == Model.name) &
-                           (ModelParam.linear == False))
-                ))
+                query = query.where(
+                    ~fn.EXISTS(
+                        ModelParam.select().where(
+                            (ModelParam.model == Model.name) & (~ModelParam.linear)
+                        )
+                    )
+                )
 
         query = query.order_by(Model.name.asc())
 
-        result = list()
-        for res in query:
-            result.append(ModelDto.from_entity(res))
-
-        return result
+        return [ModelDto.from_entity(res) for res in query]
 
     def update(self):
-        """
-        Updates an existing model.
+        """Updates an existing model.
 
         This method is currently not implemented and serves as a placeholder
         for future functionality.
 
         Returns:
             None: This method is not yet implemented.
+
         """
         return
 
     def delete(self, name: str) -> bool:
-        """
-        Deletes a model and removes all its relationships.
+        """Deletes a model and removes all its relationships.
 
         This method deletes the model with the given name and automatically
         removes all associated entries from all junction tables
@@ -182,16 +170,13 @@ class ModelService(BaseServices):
             This method uses db.atomic() to ensure the operation is
             atomic. If any part of the operation fails, the entire
             transaction is rolled back.
+
         """
         model = self.get_by_id(name)
 
         with db.atomic():
-            ModelCompartment.delete().where(
-                ModelCompartment.model == model
-            ).execute()
-            ModelParam.delete().where(
-                ModelParam.model == model
-            ).execute()
+            ModelCompartment.delete().where(ModelCompartment.model == model).execute()
+            ModelParam.delete().where(ModelParam.model == model).execute()
 
             model.delete_instance()
 
@@ -199,8 +184,7 @@ class ModelService(BaseServices):
         return True
 
     def get_compartments(self, name: str) -> list[CompartmentDto]:
-        """
-        Retrieves all compartments associated with a model.
+        """Retrieves all compartments associated with a model.
 
         Args:
             name: The unique identifier of the model.
@@ -211,22 +195,20 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         model = self.get_by_id(name)
 
-        query = (ModelCompartment
-                 .select(ModelCompartment, Compartment)
-                 .join(Compartment)
-                 .where(ModelCompartment.model == model))
+        query = (
+            ModelCompartment.select(ModelCompartment, Compartment)
+            .join(Compartment)
+            .where(ModelCompartment.model == model)
+        )
 
-        result = []
-        for res in query:
-            result.append(CompartmentDto.from_entity(res))
-        return result
+        return [CompartmentDto.from_entity(res) for res in query]
 
     def get_params(self, name: str) -> list[ParamInfoDto]:
-        """
-        Retrieves all parameters associated with a model with their metadata.
+        """Retrieves all parameters associated with a model with their metadata.
 
         Returns parameter information including the parameter name, linearity,
         symbol, and meaning as stored in the ModelParam junction table.
@@ -240,22 +222,16 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         model = self.get_by_id(name)
 
-        query = (ModelParam
-                 .select(ModelParam, Param)
-                 .join(Param)
-                 .where(ModelParam.model == model))
+        query = ModelParam.select(ModelParam, Param).join(Param).where(ModelParam.model == model)
 
-        result = []
-        for res in query:
-            result.append(ParamInfoDto.from_entity(res))
-        return result
+        return [ParamInfoDto.from_entity(res) for res in query]
 
     def get_article(self, name: str) -> ArticleDto:
-        """
-        Retrieves the article associated with a model.
+        """Retrieves the article associated with a model.
 
         Args:
             name: The unique identifier of the model.
@@ -266,14 +242,14 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         model = self.get_by_id(name)
-        
+
         return ArticleDto.from_entity(model.article)
 
     def get_situation(self, name: str) -> SituationDto:
-        """
-        Retrieves the situation associated with a model.
+        """Retrieves the situation associated with a model.
 
         Args:
             name: The unique identifier of the model.
@@ -284,14 +260,14 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         model = self.get_by_id(name)
 
         return SituationDto.from_entity(model.situation)
 
     def get_data(self, name: str) -> DataDto | None:
-        """
-        Retrieves the data entry associated with a model.
+        """Retrieves the data entry associated with a model.
 
         Since a model can have multiple data entries through the many-to-many
         relationship, this method returns the first one found (if any).
@@ -305,17 +281,16 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         model = self.get_by_id(name)
 
         if model.data:
             return DataDto.from_entity(model.data)
-        else:
-            return None
+        return None
 
     def get_all(self, name: str) -> ModelInfoDto:
-        """
-        Retrieves complete information about a model.
+        """Retrieves complete information about a model.
 
         This method aggregates all related data (compartments, parameters,
         article, situation, data) into a single ModelInfoDto object.
@@ -329,6 +304,7 @@ class ModelService(BaseServices):
 
         Raises:
             ValueError: If no model is found with the given name.
+
         """
         model = self.get_by_id(name)
 
@@ -338,5 +314,5 @@ class ModelService(BaseServices):
             params=self.get_params(name),
             situation=self.get_situation(name),
             article=self.get_article(name),
-            data=self.get_data(name)
+            data=self.get_data(name),
         )

@@ -5,6 +5,7 @@ including search filtering, JSON import, JSON export, and
 import/export round-trip data preservation.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -18,23 +19,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -76,10 +77,9 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+            db.close()
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -124,9 +124,7 @@ MODEL_C_JSON = (
 
 def _invoke_add(runner, model_json: str, fmt: str = "json"):
     """Helper to invoke the add command (global --format before subcommand)."""
-    return runner.invoke(
-        cli, ["--format", fmt, "add", "--json", model_json]
-    )
+    return runner.invoke(cli, ["--format", fmt, "add", "--json", model_json])
 
 
 def _parse_json_output(result) -> dict:
@@ -138,14 +136,13 @@ def _parse_json_output(result) -> dict:
 # search command
 # ---------------------------------------------------------------------------
 
+
 def test_search_name_filter_json(runner):
     """Search by name contains returns matching models as JSON."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
     _invoke_add(runner, MODEL_C_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--name-contains", "alpha"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "search", "--name-contains", "alpha"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["command"] == "search"
@@ -157,9 +154,7 @@ def test_search_parameter_filter_json(runner):
     """Search by parameter name contains returns matching models."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--parameter-contains", "param_b"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "search", "--parameter-contains", "param_b"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["total"] == 1
@@ -168,12 +163,10 @@ def test_search_parameter_filter_json(runner):
 
 def test_search_all_linear_filter_json(runner):
     """Search --all-linear returns only models with all linear parameters."""
-    _invoke_add(runner, MODEL_A_JSON)   # all linear
-    _invoke_add(runner, MODEL_B_JSON)   # not all linear
-    _invoke_add(runner, MODEL_C_JSON)   # not all linear
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--all-linear"]
-    )
+    _invoke_add(runner, MODEL_A_JSON)  # all linear
+    _invoke_add(runner, MODEL_B_JSON)  # not all linear
+    _invoke_add(runner, MODEL_C_JSON)  # not all linear
+    result = runner.invoke(cli, ["--format", "json", "search", "--all-linear"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["total"] == 1
@@ -184,9 +177,7 @@ def test_search_compartment_filter_json(runner):
     """Search by compartment name contains returns matching models."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--compartment-contains", "comp_a"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "search", "--compartment-contains", "comp_a"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["total"] == 1
@@ -197,9 +188,7 @@ def test_search_article_filter_json(runner):
     """Search by article name contains returns matching models."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--article-contains", "art_beta"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "search", "--article-contains", "art_beta"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["total"] == 1
@@ -209,9 +198,7 @@ def test_search_article_filter_json(runner):
 def test_search_no_results_json(runner):
     """Search with no matches returns empty list."""
     _invoke_add(runner, MODEL_A_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--name-contains", "nonexistent"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "search", "--name-contains", "nonexistent"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["total"] == 0
@@ -221,6 +208,7 @@ def test_search_no_results_json(runner):
 # ---------------------------------------------------------------------------
 # import command
 # ---------------------------------------------------------------------------
+
 
 def test_import_from_json_file_json(runner, tmp_path):
     """Import models from a JSON file via CLI."""
@@ -233,9 +221,7 @@ def test_import_from_json_file_json(runner, tmp_path):
     }
     import_file.write_text(json.dumps(import_data), encoding="utf-8")
 
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file)])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["command"] == "import"
@@ -253,9 +239,7 @@ def test_import_dry_run_json(runner, tmp_path):
     import_data = {"models": [json.loads(MODEL_A_JSON)]}
     import_file.write_text(json.dumps(import_data), encoding="utf-8")
 
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file), "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file), "--dry-run"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["data"]["dry_run"] is True
@@ -268,9 +252,7 @@ def test_import_dry_run_json(runner, tmp_path):
 
 def test_import_invalid_file(runner):
     """Import from a non-existent file fails."""
-    result = runner.invoke(
-        cli, ["--format", "json", "import", "/nonexistent/path.json"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", "/nonexistent/path.json"])
     assert result.exit_code != 0
 
 
@@ -279,9 +261,7 @@ def test_import_malformed_json(runner, tmp_path):
     import_file = tmp_path / "bad.json"
     import_file.write_text("not valid json", encoding="utf-8")
 
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file)])
     assert result.exit_code != 0
 
 
@@ -289,15 +269,14 @@ def test_import_malformed_json(runner, tmp_path):
 # export command
 # ---------------------------------------------------------------------------
 
+
 def test_export_to_json_file_json(runner, tmp_path):
     """Export all models to a JSON file."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
 
     export_file = tmp_path / "export_test.json"
-    result = runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(export_file)])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["command"] == "export"
@@ -315,9 +294,7 @@ def test_export_to_json_file_json(runner, tmp_path):
 def test_export_empty_database_json(runner, tmp_path):
     """Export when no models exist produces empty file."""
     export_file = tmp_path / "export_empty.json"
-    result = runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(export_file)])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["data"]["models_exported"] == 0
@@ -337,6 +314,7 @@ def test_export_missing_output_option(runner):
 # Import/export round-trip
 # ---------------------------------------------------------------------------
 
+
 def test_import_export_round_trip_preserves_data(runner, tmp_path):
     """Import then export preserves all model data."""
     # Add models via CLI
@@ -346,9 +324,7 @@ def test_import_export_round_trip_preserves_data(runner, tmp_path):
 
     # Export to file
     export_file = tmp_path / "roundtrip.json"
-    result = runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(export_file)])
     assert result.exit_code == 0, result.output
 
     # Read exported data
@@ -357,9 +333,7 @@ def test_import_export_round_trip_preserves_data(runner, tmp_path):
 
     # Clear database by deleting all models
     for m in exported["models"]:
-        runner.invoke(
-            cli, ["--format", "json", "delete", m["name"], "--confirm-auto"]
-        )
+        runner.invoke(cli, ["--format", "json", "delete", m["name"], "--confirm-auto"])
 
     # Verify database is empty
     result = runner.invoke(cli, ["--format", "json", "list"])
@@ -367,9 +341,7 @@ def test_import_export_round_trip_preserves_data(runner, tmp_path):
     assert output["meta"]["total"] == 0
 
     # Re-import from exported file
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(export_file)])
     assert result.exit_code == 0, result.output
 
     # Verify all models are back
@@ -387,28 +359,18 @@ def test_import_export_round_trip_detail_preservation(runner, tmp_path):
     _invoke_add(runner, MODEL_A_JSON)
 
     export_file = tmp_path / "detail_roundtrip.json"
-    runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(export_file)]
-    )
+    runner.invoke(cli, ["--format", "json", "export", "--output", str(export_file)])
 
     # View original model details
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "model_alpha_01"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "model_alpha_01"])
     original = _parse_json_output(result)["data"]
 
     # Delete and re-import
-    runner.invoke(
-        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
-    )
-    runner.invoke(
-        cli, ["--format", "json", "import", str(export_file)]
-    )
+    runner.invoke(cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"])
+    runner.invoke(cli, ["--format", "json", "import", str(export_file)])
 
     # View re-imported model details
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "model_alpha_01"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "model_alpha_01"])
     reimported = _parse_json_output(result)["data"]
 
     # Compare key details
@@ -429,6 +391,7 @@ def test_import_export_round_trip_detail_preservation(runner, tmp_path):
 # Phase 3: Dual-Interface Rendering verification
 # ---------------------------------------------------------------------------
 
+
 def _assert_valid_json_output(result, expected_command: str):
     """Assert that CLI output is valid JSON with meta/data/errors structure."""
     assert result.exit_code == 0, result.output
@@ -436,15 +399,14 @@ def _assert_valid_json_output(result, expected_command: str):
     assert "meta" in output, f"Missing 'meta' key in output: {output}"
     assert "data" in output, f"Missing 'data' key in output: {output}"
     assert "errors" in output, f"Missing 'errors' key in output: {output}"
-    assert output["meta"]["command"] == expected_command, \
+    assert output["meta"]["command"] == expected_command, (
         f"Expected command '{expected_command}', got '{output['meta']['command']}'"
+    )
 
 
 def test_every_command_add_json_format(runner):
-    """add command produces valid JSON with --format json."""
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", MODEL_A_JSON]
-    )
+    """Add command produces valid JSON with --format json."""
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", MODEL_A_JSON])
     _assert_valid_json_output(result, "add")
     output = json.loads(result.output)
     assert output["data"]["name"] == "model_alpha_01"
@@ -452,7 +414,7 @@ def test_every_command_add_json_format(runner):
 
 
 def test_every_command_list_json_format(runner):
-    """list command produces valid JSON with --format json."""
+    """List command produces valid JSON with --format json."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
     result = runner.invoke(cli, ["--format", "json", "list"])
@@ -463,11 +425,9 @@ def test_every_command_list_json_format(runner):
 
 
 def test_every_command_view_json_format(runner):
-    """view command produces valid JSON with --format json."""
+    """View command produces valid JSON with --format json."""
     _invoke_add(runner, MODEL_A_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "model_alpha_01"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "model_alpha_01"])
     _assert_valid_json_output(result, "view")
     output = json.loads(result.output)
     assert output["data"]["name"] == "model_alpha_01"
@@ -476,11 +436,9 @@ def test_every_command_view_json_format(runner):
 
 
 def test_every_command_delete_json_format(runner):
-    """delete command produces valid JSON with --format json."""
+    """Delete command produces valid JSON with --format json."""
     _invoke_add(runner, MODEL_A_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"])
     _assert_valid_json_output(result, "delete")
     output = json.loads(result.output)
     assert output["data"]["name"] == "model_alpha_01"
@@ -488,39 +446,33 @@ def test_every_command_delete_json_format(runner):
 
 
 def test_every_command_search_json_format(runner):
-    """search command produces valid JSON with --format json."""
+    """Search command produces valid JSON with --format json."""
     _invoke_add(runner, MODEL_A_JSON)
     _invoke_add(runner, MODEL_B_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "search", "--name-contains", "alpha"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "search", "--name-contains", "alpha"])
     _assert_valid_json_output(result, "search")
     output = json.loads(result.output)
     assert output["meta"]["total"] == 1
 
 
 def test_every_command_import_json_format(runner, tmp_path):
-    """import command produces valid JSON with --format json."""
+    """Import command produces valid JSON with --format json."""
     import_file = tmp_path / "import_verify.json"
     import_data = {"models": [json.loads(MODEL_A_JSON)]}
     import_file.write_text(json.dumps(import_data), encoding="utf-8")
 
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file)])
     _assert_valid_json_output(result, "import")
     output = json.loads(result.output)
     assert output["data"]["status"] == "imported"
 
 
 def test_every_command_export_json_format(runner, tmp_path):
-    """export command produces valid JSON with --format json."""
+    """Export command produces valid JSON with --format json."""
     _invoke_add(runner, MODEL_A_JSON)
 
     export_file = tmp_path / "export_verify.json"
-    result = runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(export_file)])
     _assert_valid_json_output(result, "export")
     output = json.loads(result.output)
     assert output["data"]["models_exported"] == 1
@@ -528,9 +480,7 @@ def test_every_command_export_json_format(runner, tmp_path):
 
 def test_json_error_output_structure(runner):
     """Error responses produce valid JSON with error_code and message."""
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "nonexistent_model"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "nonexistent_model"])
     assert result.exit_code != 0
     output = json.loads(result.output)
     assert "meta" in output
@@ -546,9 +496,7 @@ def test_human_format_all_commands(runner):
     _invoke_add(runner, MODEL_A_JSON)
 
     # add (human)
-    result = runner.invoke(
-        cli, ["--format", "human", "add", "--json", MODEL_B_JSON]
-    )
+    result = runner.invoke(cli, ["--format", "human", "add", "--json", MODEL_B_JSON])
     assert result.exit_code == 0, result.output
     assert "model_beta_02" in result.output
 
@@ -558,23 +506,17 @@ def test_human_format_all_commands(runner):
     assert "model_alpha_01" in result.output
 
     # view (human)
-    result = runner.invoke(
-        cli, ["--format", "human", "view", "model_alpha_01"]
-    )
+    result = runner.invoke(cli, ["--format", "human", "view", "model_alpha_01"])
     assert result.exit_code == 0, result.output
     assert "model_alpha_01" in result.output
 
     # delete (human)
-    result = runner.invoke(
-        cli, ["--format", "human", "delete", "model_alpha_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "human", "delete", "model_alpha_01", "--confirm-auto"])
     assert result.exit_code == 0, result.output
     assert "model_alpha_01" in result.output
 
     # search (human)
-    result = runner.invoke(
-        cli, ["--format", "human", "search", "--name-contains", "beta"]
-    )
+    result = runner.invoke(cli, ["--format", "human", "search", "--name-contains", "beta"])
     assert result.exit_code == 0, result.output
     assert "model_beta_02" in result.output
 
@@ -582,6 +524,7 @@ def test_human_format_all_commands(runner):
 # ---------------------------------------------------------------------------
 # Phase 4: AI Agent Optimizations verification
 # ---------------------------------------------------------------------------
+
 
 def test_help_json_output(runner):
     """--help-json outputs machine-readable command discovery."""
@@ -607,12 +550,10 @@ def test_help_json_output(runner):
 
 
 def test_dry_run_delete_json(runner):
-    """delete --dry-run validates without persisting (JSON output)."""
+    """Delete --dry-run validates without persisting (JSON output)."""
     _invoke_add(runner, MODEL_A_JSON)
 
-    result = runner.invoke(
-        cli, ["--format", "json", "delete", "model_alpha_01", "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "delete", "model_alpha_01", "--dry-run"])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["dry_run"] is True
@@ -625,10 +566,8 @@ def test_dry_run_delete_json(runner):
 
 
 def test_dry_run_add_json(runner):
-    """add --dry-run validates without persisting (JSON output)."""
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", MODEL_A_JSON, "--dry-run"]
-    )
+    """Add --dry-run validates without persisting (JSON output)."""
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", MODEL_A_JSON, "--dry-run"])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["name"] == "model_alpha_01"
@@ -640,12 +579,10 @@ def test_dry_run_add_json(runner):
 
 
 def test_confirm_auto_delete_json(runner):
-    """delete --confirm-auto skips confirmation (JSON output)."""
+    """Delete --confirm-auto skips confirmation (JSON output)."""
     _invoke_add(runner, MODEL_A_JSON)
 
-    result = runner.invoke(
-        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["status"] == "deleted"
@@ -668,9 +605,7 @@ def test_ai_agent_full_workflow_json_only(runner, tmp_path):
       6. delete --confirm-auto --format json (cleanup)
     """
     # Step 1: Add a model via JSON
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", MODEL_A_JSON]
-    )
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", MODEL_A_JSON])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["status"] == "created"
@@ -683,9 +618,7 @@ def test_ai_agent_full_workflow_json_only(runner, tmp_path):
     assert output["data"][0]["name"] == "model_alpha_01"
 
     # Step 3: View model details via JSON
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "model_alpha_01"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "model_alpha_01"])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["name"] == "model_alpha_01"
@@ -693,26 +626,20 @@ def test_ai_agent_full_workflow_json_only(runner, tmp_path):
 
     # Step 4: Export via JSON
     export_file = tmp_path / "ai_workflow.json"
-    result = runner.invoke(
-        cli, ["--format", "json", "export", "--output", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(export_file)])
     assert result.exit_code == 0, result.output
     output = json.loads(result.output)
     assert output["data"]["models_exported"] == 1
 
     # Step 5: Delete and re-import (round-trip)
-    result = runner.invoke(
-        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"])
     assert result.exit_code == 0, result.output
 
     result = runner.invoke(cli, ["--format", "json", "list"])
     output = json.loads(result.output)
     assert output["meta"]["total"] == 0
 
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(export_file)]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(export_file)])
     assert result.exit_code == 0, result.output
 
     result = runner.invoke(cli, ["--format", "json", "list"])
@@ -721,7 +648,5 @@ def test_ai_agent_full_workflow_json_only(runner, tmp_path):
     assert output["data"][0]["name"] == "model_alpha_01"
 
     # Step 6: Cleanup
-    result = runner.invoke(
-        cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "delete", "model_alpha_01", "--confirm-auto"])
     assert result.exit_code == 0, result.output

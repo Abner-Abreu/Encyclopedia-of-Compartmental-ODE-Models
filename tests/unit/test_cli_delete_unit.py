@@ -4,6 +4,7 @@ Covers dry-run mode, confirmation prompts, service errors, and delete
 returning False.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -16,23 +17,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -74,10 +75,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -103,6 +102,7 @@ def _invoke(runner, args):
 # ---------------------------------------------------------------------------
 # delete command: dry-run
 # ---------------------------------------------------------------------------
+
 
 def test_delete_dry_run_json(runner):
     """Dry-run with JSON format returns validated status (lines 43-47)."""
@@ -133,6 +133,7 @@ def test_delete_dry_run_human(runner):
 # delete command: confirmation prompt
 # ---------------------------------------------------------------------------
 
+
 def test_delete_confirmation_cancelled(monkeypatch, runner):
     """User cancels deletion when not confirm_auto (lines 54-56)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
@@ -149,6 +150,7 @@ def test_delete_confirmation_cancelled(monkeypatch, runner):
 # ---------------------------------------------------------------------------
 # delete command: service error
 # ---------------------------------------------------------------------------
+
 
 def test_delete_service_error(monkeypatch, runner):
     """A service exception raises CLIError (lines 60-61)."""
@@ -174,6 +176,7 @@ def test_delete_service_error(monkeypatch, runner):
 # ---------------------------------------------------------------------------
 # delete command: delete returns False
 # ---------------------------------------------------------------------------
+
 
 def test_delete_not_found_via_service(monkeypatch, runner):
     """service.delete returning False raises NotFoundError (line 67)."""

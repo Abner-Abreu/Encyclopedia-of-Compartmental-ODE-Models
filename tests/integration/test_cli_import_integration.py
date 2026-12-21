@@ -4,6 +4,7 @@ Exercises the import command's error-handling paths including missing models key
 non-object models, missing model name, dry-run human format, and human-format success.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -15,19 +16,18 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 MODEL_A_JSON = (
     '{"name": "model_alpha_01",'
@@ -80,10 +80,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -108,12 +106,11 @@ def _write_import_file(tmp_path, data):
 # import command: dry-run validation and human format branches
 # ---------------------------------------------------------------------------
 
+
 def test_import_dry_run_missing_models_key(runner, tmp_path):
     """Import --dry-run with no 'models' key raises IMPORT_ERROR."""
     import_file = _write_import_file(tmp_path, {"other": []})
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file), "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file), "--dry-run"])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "IMPORT_ERROR"
@@ -122,9 +119,7 @@ def test_import_dry_run_missing_models_key(runner, tmp_path):
 def test_import_dry_run_models_not_objects(runner, tmp_path):
     """Import --dry-run with non-object models raises IMPORT_ERROR."""
     import_file = _write_import_file(tmp_path, {"models": ["not-an-object"]})
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file), "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file), "--dry-run"])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "IMPORT_ERROR"
@@ -133,29 +128,23 @@ def test_import_dry_run_models_not_objects(runner, tmp_path):
 def test_import_dry_run_missing_model_name(runner, tmp_path):
     """Import --dry-run with a model missing a name raises IMPORT_ERROR."""
     import_file = _write_import_file(tmp_path, {"models": [{}]})
-    result = runner.invoke(
-        cli, ["--format", "json", "import", str(import_file), "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "import", str(import_file), "--dry-run"])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "IMPORT_ERROR"
 
 
 def test_import_dry_run_human_format(runner, tmp_path):
-    """import --dry-run with --format human renders the human message."""
+    """Import --dry-run with --format human renders the human message."""
     import_file = _write_import_file(tmp_path, {"models": [json.loads(MODEL_A_JSON)]})
-    result = runner.invoke(
-        cli, ["--format", "human", "import", str(import_file), "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "human", "import", str(import_file), "--dry-run"])
     assert result.exit_code == 0, result.output
     assert "validated" in result.output
 
 
 def test_import_human_format(runner, tmp_path):
-    """import with --format human renders the human success message."""
+    """Import with --format human renders the human success message."""
     import_file = _write_import_file(tmp_path, {"models": [json.loads(MODEL_A_JSON)]})
-    result = runner.invoke(
-        cli, ["--format", "human", "import", str(import_file)]
-    )
+    result = runner.invoke(cli, ["--format", "human", "import", str(import_file)])
     assert result.exit_code == 0, result.output
     assert "Imported" in result.output

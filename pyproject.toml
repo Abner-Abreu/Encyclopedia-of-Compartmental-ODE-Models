@@ -30,3 +30,26 @@ include = ["src/*"]
 [tool.pytest.ini_options]
 testpaths = ["tests/unit", "tests/integration"]
 addopts = "-v"
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "UP",   # pyupgrade
+    "C4",   # flake8-comprehensions (no "C")
+    "SIM",  # flake8-simplify
+    "PERF", # perflint
+    "RET",  # flake8-return
+    "TCH",  # flake8-type-checking (equivalente a TC)
+    "RUF",  # reglas nativas de Ruff (muy valiosas)
+]
+ignore = ["E501"]  # max length managed by the formatter
+
+[tool.ruff.lint.isort]
+known-first-party = ["src"]

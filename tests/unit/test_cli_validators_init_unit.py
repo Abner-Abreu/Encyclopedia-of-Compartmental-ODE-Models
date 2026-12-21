@@ -3,7 +3,7 @@
 Covers the package import which re-exports cli_validators.
 """
 
-from src.cli.validators import cli_validators  # noqa: F401  (line 7-8)
+from src.cli.validators import cli_validators
 
 
 def test_validators_init_exports_cli_validators():

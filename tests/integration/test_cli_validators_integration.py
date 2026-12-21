@@ -11,14 +11,14 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from src.cli.errors import ValidationError  # noqa: E402
-from src.cli.validators.cli_validators import (  # noqa: E402
-    validate_model_name,
-    validate_param_name,
+from src.cli.errors import ValidationError
+from src.cli.validators.cli_validators import (
+    validate_bounds,
     validate_compartment_name,
     validate_date,
-    validate_bounds,
     validate_model_info_dict,
+    validate_model_name,
+    validate_param_name,
 )
 
 _VALID_MODEL_DICT = {
@@ -31,8 +31,14 @@ _VALID_MODEL_DICT = {
     },
     "compartments": [{"name": "compartment_a1", "expression": "dA/dt = -k*A"}],
     "params": [
-        {"name": "param_a1", "linear": True, "symbol": "k",
-         "meaning": "rate constant", "min_value": 0, "max_value": 100}
+        {
+            "name": "param_a1",
+            "linear": True,
+            "symbol": "k",
+            "meaning": "rate constant",
+            "min_value": 0,
+            "max_value": 100,
+        }
     ],
 }
 
@@ -40,6 +46,7 @@ _VALID_MODEL_DICT = {
 # ---------------------------------------------------------------------------
 # validate_model_name
 # ---------------------------------------------------------------------------
+
 
 def test_validate_model_name_valid():
     """A valid snake_case name is returned unchanged."""
@@ -90,6 +97,7 @@ def test_validate_model_name_starts_with_digit():
 # validate_param_name / validate_compartment_name
 # ---------------------------------------------------------------------------
 
+
 def test_validate_param_name_delegates_to_model_name():
     """validate_param_name reuses validate_model_name."""
     assert validate_param_name("param_alpha_01") == "param_alpha_01"
@@ -103,6 +111,7 @@ def test_validate_compartment_name_delegates_to_model_name():
 # ---------------------------------------------------------------------------
 # validate_date
 # ---------------------------------------------------------------------------
+
 
 def test_validate_date_valid():
     """A valid ISO date string is parsed to a date object."""
@@ -122,6 +131,7 @@ def test_validate_date_invalid():
 # validate_bounds
 # ---------------------------------------------------------------------------
 
+
 def test_validate_bounds_valid():
     """Valid bounds (min <= max) raise nothing."""
     validate_bounds(0, 100)
@@ -140,6 +150,7 @@ def test_validate_bounds_invalid():
 # ---------------------------------------------------------------------------
 # validate_model_info_dict
 # ---------------------------------------------------------------------------
+
 
 def test_validate_model_info_dict_valid():
     """A fully valid model info dict passes validation."""
@@ -301,8 +312,13 @@ def test_validate_model_info_dict_param_invalid_bounds():
     """A param with min_value > max_value raises INVALID_BOUNDS."""
     data = dict(_VALID_MODEL_DICT)
     data["params"] = [
-        {"name": "param_a1", "symbol": "k", "meaning": "m",
-         "min_value": 100, "max_value": 0}
+        {
+            "name": "param_a1",
+            "symbol": "k",
+            "meaning": "m",
+            "min_value": 100,
+            "max_value": 0,
+        }
     ]
     with pytest.raises(ValidationError) as exc:
         validate_model_info_dict(data)

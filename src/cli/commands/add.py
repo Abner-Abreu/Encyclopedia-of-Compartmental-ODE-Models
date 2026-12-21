@@ -5,20 +5,20 @@ mode via --json for AI agent scripting.
 """
 
 from datetime import date
-from typing import Any, Dict, Optional
+from typing import Any
 
 import click
 
-from src.services import ServiceHandler
+from src.cli.errors import CLIError, ServiceError, ValidationError
 from src.dtos import (
-    ModelInfoDto,
+    ArticleDto,
     CompartmentDto,
+    DataDto,
+    ModelInfoDto,
     ParamInfoDto,
     SituationDto,
-    ArticleDto,
-    DataDto,
 )
-from src.cli.errors import CLIError, ValidationError, ServiceError
+from src.services import ServiceHandler
 
 
 def _parse_date(value: str) -> date:
@@ -32,6 +32,7 @@ def _parse_date(value: str) -> date:
 
     Raises:
         ValidationError: If the string is not a valid ISO date.
+
     """
     try:
         return date.fromisoformat(value.strip())
@@ -40,7 +41,7 @@ def _parse_date(value: str) -> date:
             f"Invalid date format: '{value}'. Expected YYYY-MM-DD.",
             error_code="INVALID_DATE",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
 
 @click.command("add")
@@ -64,7 +65,7 @@ def _parse_date(value: str) -> date:
     help="Skip confirmation prompts.",
 )
 @click.pass_obj
-def add_cmd(obj: Any, json_input: Optional[str], dry_run: bool, confirm_auto: bool) -> None:
+def add_cmd(obj: Any, json_input: str | None, dry_run: bool, confirm_auto: bool) -> None:
     """Add a new model to the encyclopedia."""
     from src.cli.renderers.human import render_add_success
     from src.cli.renderers.json import render_json_success
@@ -81,7 +82,7 @@ def add_cmd(obj: Any, json_input: Optional[str], dry_run: bool, confirm_auto: bo
             raise ValidationError(
                 f"Invalid JSON input: {exc}",
                 verbose_detail=str(exc),
-            )
+            ) from exc
 
         model_info = _parse_model_info(data)
     else:
@@ -109,7 +110,7 @@ def add_cmd(obj: Any, json_input: Optional[str], dry_run: bool, confirm_auto: bo
         raise ServiceError(
             f"Failed to create model: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if not success:
         raise CLIError(
@@ -126,7 +127,7 @@ def add_cmd(obj: Any, json_input: Optional[str], dry_run: bool, confirm_auto: bo
         render_add_success(model_info.name)
 
 
-def _parse_model_info(data: Dict[str, Any]) -> ModelInfoDto:
+def _parse_model_info(data: dict[str, Any]) -> ModelInfoDto:
     """Parse a ModelInfoDto from a JSON dict.
 
     Args:
@@ -137,6 +138,7 @@ def _parse_model_info(data: Dict[str, Any]) -> ModelInfoDto:
 
     Raises:
         ValidationError: If required fields are missing or invalid.
+
     """
     name = data.get("name", "").strip()
     if not name:
@@ -175,28 +177,26 @@ def _parse_model_info(data: Dict[str, Any]) -> ModelInfoDto:
         )
 
     # Compartments
-    compartments = []
-    for comp_data in data.get("compartments", []):
-        compartments.append(
-            CompartmentDto(
-                name=comp_data.get("name", "").strip(),
-                expression=comp_data.get("expression", "").strip(),
-            )
+    compartments = [
+        CompartmentDto(
+            name=comp_data.get("name", "").strip(),
+            expression=comp_data.get("expression", "").strip(),
         )
+        for comp_data in data.get("compartments", [])
+    ]
 
     # Parameters
-    params = []
-    for param_data in data.get("params", []):
-        params.append(
-            ParamInfoDto(
-                name=param_data.get("name", "").strip(),
-                linear=param_data.get("linear", False),
-                symbol=param_data.get("symbol", "").strip(),
-                meaning=param_data.get("meaning", "").strip(),
-                min_value=param_data.get("min_value"),
-                max_value=param_data.get("max_value"),
-            )
+    params = [
+        ParamInfoDto(
+            name=param_data.get("name", "").strip(),
+            linear=param_data.get("linear", False),
+            symbol=param_data.get("symbol", "").strip(),
+            meaning=param_data.get("meaning", "").strip(),
+            min_value=param_data.get("min_value"),
+            max_value=param_data.get("max_value"),
         )
+        for param_data in data.get("params", [])
+    ]
 
     return ModelInfoDto(
         name=name,
@@ -216,6 +216,7 @@ def _interactive_add(confirm_auto: bool = False) -> ModelInfoDto:
 
     Returns:
         A populated ModelInfoDto.
+
     """
     click.echo("\n--- Add New Model ---")
 
@@ -236,21 +237,17 @@ def _interactive_add(confirm_auto: bool = False) -> ModelInfoDto:
     num_comps = click.prompt("Number of compartments", type=int, default=1)
     compartments = []
     for i in range(num_comps):
-        comp_name = click.prompt(f"Compartment {i+1} name", type=str)
-        comp_expr = click.prompt(f"Compartment {i+1} expression (ODE)", type=str)
-        compartments.append(
-            CompartmentDto(name=comp_name, expression=comp_expr)
-        )
+        comp_name = click.prompt(f"Compartment {i + 1} name", type=str)
+        comp_expr = click.prompt(f"Compartment {i + 1} expression (ODE)", type=str)
+        compartments.append(CompartmentDto(name=comp_name, expression=comp_expr))
 
     num_params = click.prompt("Number of parameters", type=int, default=1)
     params = []
     for i in range(num_params):
-        param_name = click.prompt(f"Parameter {i+1} name", type=str)
-        param_symbol = click.prompt(f"Parameter {i+1} symbol", type=str)
-        param_meaning = click.prompt(f"Parameter {i+1} meaning", type=str)
-        param_linear = click.confirm(
-            f"Is parameter '{param_name}' linear?", default=True
-        )
+        param_name = click.prompt(f"Parameter {i + 1} name", type=str)
+        param_symbol = click.prompt(f"Parameter {i + 1} symbol", type=str)
+        param_meaning = click.prompt(f"Parameter {i + 1} meaning", type=str)
+        param_linear = click.confirm(f"Is parameter '{param_name}' linear?", default=True)
         params.append(
             ParamInfoDto(
                 name=param_name,

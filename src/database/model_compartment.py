@@ -1,11 +1,12 @@
-from peewee import ForeignKeyField,CompositeKey,TextField
+from peewee import CompositeKey, ForeignKeyField, TextField
+
 from .base import BaseModel
-from .model import Model
 from .compartment import Compartment
+from .model import Model
+
 
 class ModelCompartment(BaseModel):
-    """
-    Represents the relationship between models and compartments.
+    """Represents the relationship between models and compartments.
 
     This junction table connects a mathematical model to its associated
     compartments.
@@ -16,7 +17,7 @@ class ModelCompartment(BaseModel):
     Attributes:
         model (ForeignKeyField): Reference to the associated Model.
         compartment (ForeignKeyField): Reference to the associated Compartment.
-        expression (str): Mathemathical expression of the Compartment in for 
+        expression (str): Mathemathical expression of the Compartment in for
             that model.
 
     Relationships:
@@ -29,10 +30,12 @@ class ModelCompartment(BaseModel):
         This table uses a composite primary key (model, compartment) to
         ensure uniqueness. Peewee will raise an IntegrityError if you
         attempt to create a duplicate relationship.
+
     """
-    model = ForeignKeyField(Model, backref='compartments')
-    compartment = ForeignKeyField(Compartment, backref='models')
+
+    model = ForeignKeyField(Model, backref="compartments")
+    compartment = ForeignKeyField(Compartment, backref="models")
     expression = TextField()
-    
+
     class Meta:
-        primary_key = CompositeKey('model', 'compartment')
+        primary_key = CompositeKey("model", "compartment")

@@ -6,6 +6,7 @@ and associated scientific literature.
 
 Attributes:
     __version__: The CLI version string.
+
 """
 
 __version__ = "0.1.0"

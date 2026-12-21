@@ -1,6 +1,6 @@
 """Search command: search models by various criteria."""
 
-from typing import Any, Optional
+from typing import Any
 
 import click
 
@@ -47,18 +47,18 @@ from src.cli.errors import CLIError
 @click.pass_obj
 def search_cmd(
     obj: Any,
-    name_contains: Optional[str],
-    parameter_contains: Optional[str],
-    compartment_contains: Optional[str],
-    situation_contains: Optional[str],
-    article_contains: Optional[str],
+    name_contains: str | None,
+    parameter_contains: str | None,
+    compartment_contains: str | None,
+    situation_contains: str | None,
+    article_contains: str | None,
     all_linear: bool,
 ) -> None:
     """Search models matching the given criteria."""
-    from src.services import ServiceHandler
-    from src.dtos import FiltersDto
     from src.cli.renderers.human import render_list_human
     from src.cli.renderers.json import render_json_list
+    from src.dtos import FiltersDto
+    from src.services import ServiceHandler
 
     service = ServiceHandler()
 
@@ -77,7 +77,7 @@ def search_cmd(
         raise CLIError(
             f"Search failed: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if obj.format == "json":
         render_json_list(

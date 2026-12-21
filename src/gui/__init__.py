@@ -1,2 +1,2 @@
-from .app import App
-from .styles import COLORS, FONTS, SIZES
+from .app import App  # noqa: F401
+from .styles import COLORS, FONTS, SIZES  # noqa: F401

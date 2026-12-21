@@ -4,6 +4,7 @@ Exercises the add command's error-handling paths including invalid dates,
 invalid JSON input, dry-run human format, duplicate models, and missing/too-short names.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -15,19 +16,18 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 MODEL_A_JSON = (
     '{"name": "model_alpha_01",'
@@ -80,10 +80,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -109,6 +107,7 @@ def _parse_json_output(result) -> dict:
 # add command: validation / error / dry-run branches
 # ---------------------------------------------------------------------------
 
+
 def test_add_invalid_date(runner):
     """An invalid article date raises a validation error (add.py _parse_date)."""
     bad_date = (
@@ -126,19 +125,15 @@ def test_add_invalid_date(runner):
 
 def test_add_invalid_json_input(runner):
     """Invalid JSON string passed to --json raises a validation error."""
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", "not valid json"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", "not valid json"])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "VALIDATION_ERROR"
 
 
 def test_add_dry_run_human_format(runner):
-    """add --dry-run with --format human renders the human message."""
-    result = runner.invoke(
-        cli, ["--format", "human", "add", "--json", MODEL_A_JSON, "--dry-run"]
-    )
+    """Add --dry-run with --format human renders the human message."""
+    result = runner.invoke(cli, ["--format", "human", "add", "--json", MODEL_A_JSON, "--dry-run"])
     assert result.exit_code == 0, result.output
     assert "would be created" in result.output
 
@@ -154,9 +149,7 @@ def test_add_duplicate_model(runner):
 
 def test_add_missing_name(runner):
     """Add with an empty model name raises MISSING_NAME."""
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", '{"name": ""}']
-    )
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", '{"name": ""}'])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "VALIDATION_ERROR"
@@ -164,9 +157,7 @@ def test_add_missing_name(runner):
 
 def test_add_name_too_short(runner):
     """Add with a name shorter than 8 chars raises a validation error."""
-    result = runner.invoke(
-        cli, ["--format", "json", "add", "--json", '{"name": "abc"}']
-    )
+    result = runner.invoke(cli, ["--format", "json", "add", "--json", '{"name": "abc"}'])
     assert result.exit_code != 0
     output = _parse_json_output(result)
     assert output["errors"]["error_code"] == "VALIDATION_ERROR"

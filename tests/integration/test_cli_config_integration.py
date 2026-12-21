@@ -4,6 +4,7 @@ Exercises CLIConfig.load reading db_path, default_format, and max_results_per_pa
 from a TOML configuration file.
 """
 
+import contextlib
 import os
 import sys
 import tempfile
@@ -13,18 +14,18 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.config import CLIConfig  # noqa: E402
+from database.database_config import db
+from src.cli.config import CLIConfig
 
 
 @pytest.fixture(autouse=True)
@@ -67,15 +68,14 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 # ---------------------------------------------------------------------------
 # config: loading from a TOML file
 # ---------------------------------------------------------------------------
+
 
 def test_cli_config_load_from_toml(tmp_path):
     """CLIConfig.load reads db_path, default_format and max_results from TOML."""

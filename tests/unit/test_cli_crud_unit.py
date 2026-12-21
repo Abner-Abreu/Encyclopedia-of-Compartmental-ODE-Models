@@ -4,6 +4,7 @@ Tests the add, list, view, and delete commands end-to-end via
 Click's CliRunner, exercising both JSON and human output formats.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -18,23 +19,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -81,10 +82,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -121,9 +120,7 @@ def _invoke_add(runner, model_json: str, fmt: str = "json"):
 
     Global options (--format) must precede the subcommand name for Click.
     """
-    return runner.invoke(
-        cli, ["--format", fmt, "add", "--json", model_json]
-    )
+    return runner.invoke(cli, ["--format", fmt, "add", "--json", model_json])
 
 
 def _parse_json_output(result) -> dict:
@@ -134,6 +131,7 @@ def _parse_json_output(result) -> dict:
 # ---------------------------------------------------------------------------
 # add command
 # ---------------------------------------------------------------------------
+
 
 def test_add_json_creates_model(runner):
     """Adding a model via --json succeeds and returns JSON with created status."""
@@ -155,27 +153,21 @@ def test_add_duplicate_model_fails(runner):
 
 def test_add_invalid_json_fails(runner):
     """Adding with malformed JSON fails with a validation error."""
-    result = runner.invoke(
-        cli, ["add", "--json", "not valid json", "--format", "json"]
-    )
+    result = runner.invoke(cli, ["add", "--json", "not valid json", "--format", "json"])
     assert result.exit_code != 0
 
 
 def test_add_missing_name_fails(runner):
     """Adding a model without a name fails validation."""
     bad_json = '{"situation": {"name": "sit"}, "article": {"name": "art", "author": "A", "date": "2024-01-01"}, "compartments": [{"name": "c", "expression": "x"}], "params": [{"name": "p", "symbol": "s", "meaning": "m"}]}'
-    result = runner.invoke(
-        cli, ["add", "--json", bad_json, "--format", "json"]
-    )
+    result = runner.invoke(cli, ["add", "--json", bad_json, "--format", "json"])
     assert result.exit_code != 0
 
 
 def test_add_name_too_short_fails(runner):
     """Adding a model with a name shorter than 8 characters fails."""
     bad_json = '{"name": "short", "situation": {"name": "sit"}, "article": {"name": "art", "author": "A", "date": "2024-01-01"}, "compartments": [{"name": "c", "expression": "x"}], "params": [{"name": "p", "symbol": "s", "meaning": "m"}]}'
-    result = runner.invoke(
-        cli, ["add", "--json", bad_json, "--format", "json"]
-    )
+    result = runner.invoke(cli, ["add", "--json", bad_json, "--format", "json"])
     assert result.exit_code != 0
 
 
@@ -190,6 +182,7 @@ def test_add_human_format(runner):
 # ---------------------------------------------------------------------------
 # list command
 # ---------------------------------------------------------------------------
+
 
 def test_list_json_returns_models(runner):
     """Listing models returns JSON with the expected structure."""
@@ -220,9 +213,7 @@ def test_list_name_filter(runner):
     """Filtering models by name contains works."""
     _invoke_add(runner, MODEL_JSON)
     _invoke_add(runner, MODEL_JSON_2)
-    result = runner.invoke(
-        cli, ["--format", "json", "list", "--name-contains", "model_01"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "list", "--name-contains", "model_01"])
     assert result.exit_code == 0
     output = _parse_json_output(result)
     assert len(output["data"]) == 1
@@ -240,6 +231,7 @@ def test_list_human_format(runner):
 # ---------------------------------------------------------------------------
 # view command
 # ---------------------------------------------------------------------------
+
 
 def test_view_json_returns_model_details(runner):
     """Viewing a model returns full details as JSON."""
@@ -262,9 +254,7 @@ def test_view_json_returns_model_details(runner):
 
 def test_view_not_found(runner):
     """Viewing a non-existent model returns a not-found error."""
-    result = runner.invoke(
-        cli, ["--format", "json", "view", "nonexistent_model"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "view", "nonexistent_model"])
     assert result.exit_code != 0
 
 
@@ -272,12 +262,11 @@ def test_view_not_found(runner):
 # delete command
 # ---------------------------------------------------------------------------
 
+
 def test_delete_removes_model(runner):
     """Deleting a model removes it from the database."""
     _invoke_add(runner, MODEL_JSON)
-    result = runner.invoke(
-        cli, ["--format", "json", "delete", "test_model_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "json", "delete", "test_model_01", "--confirm-auto"])
     assert result.exit_code == 0, result.output
     output = _parse_json_output(result)
     assert output["meta"]["command"] == "delete"
@@ -301,9 +290,7 @@ def test_delete_not_found(runner):
 def test_delete_human_format(runner):
     """Deleting with --format human produces human-readable output."""
     _invoke_add(runner, MODEL_JSON)
-    result = runner.invoke(
-        cli, ["--format", "human", "delete", "test_model_01", "--confirm-auto"]
-    )
+    result = runner.invoke(cli, ["--format", "human", "delete", "test_model_01", "--confirm-auto"])
     assert result.exit_code == 0, result.output
     assert "test_model_01" in result.output
 
@@ -311,6 +298,7 @@ def test_delete_human_format(runner):
 # ---------------------------------------------------------------------------
 # Database persistence
 # ---------------------------------------------------------------------------
+
 
 def test_model_persisted_in_database(runner):
     """Models added via CLI are persisted and queryable via the ORM."""

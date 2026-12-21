@@ -3,10 +3,11 @@
 Covers the full export command body including models with data.
 """
 
+import contextlib
 import json
+import os
 import sys
 import tempfile
-import os
 from pathlib import Path
 
 import pytest
@@ -15,23 +16,23 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
+
 
 @pytest.fixture(autouse=True)
 def temp_database():
@@ -73,10 +74,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -113,19 +112,18 @@ def _invoke(runner, args):
 # export command: json format
 # ---------------------------------------------------------------------------
 
+
 def test_export_json_creates_file(runner, tmp_path):
     """Exporting models to JSON creates a valid file (lines 90-97, 99-103)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON_WITH_DATA])
 
     output_file = tmp_path / "export.json"
-    result = _invoke(
-        runner, ["--format", "json", "export", "--output", str(output_file)]
-    )
+    result = _invoke(runner, ["--format", "json", "export", "--output", str(output_file)])
     assert result.exit_code == 0, result.output
     assert output_file.exists()
 
-    with open(output_file, "r", encoding="utf-8") as f:
+    with open(output_file, encoding="utf-8") as f:
         data = json.load(f)
 
     assert "exported_at" in data
@@ -137,17 +135,16 @@ def test_export_json_creates_file(runner, tmp_path):
 # export command: model with data
 # ---------------------------------------------------------------------------
 
+
 def test_export_includes_data_section(runner, tmp_path):
     """Exporting a model with data includes the data section (lines 81-87)."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON_WITH_DATA])
 
     output_file = tmp_path / "export_data.json"
-    result = _invoke(
-        runner, ["--format", "json", "export", "--output", str(output_file)]
-    )
+    result = _invoke(runner, ["--format", "json", "export", "--output", str(output_file)])
     assert result.exit_code == 0, result.output
 
-    with open(output_file, "r", encoding="utf-8") as f:
+    with open(output_file, encoding="utf-8") as f:
         data = json.load(f)
 
     model = data["models"][0]
@@ -159,6 +156,7 @@ def test_export_includes_data_section(runner, tmp_path):
 # ---------------------------------------------------------------------------
 # export command: human format
 # ---------------------------------------------------------------------------
+
 
 def test_export_human_format(runner, tmp_path):
     """Export with human format renders human output (line 105)."""

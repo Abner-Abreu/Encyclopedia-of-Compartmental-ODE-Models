@@ -8,20 +8,22 @@ Commands follow the pattern:
 and are imported and registered in src/cli/main.py::register_commands().
 """
 
-from . import add  # noqa: F401
-from . import list as list_cmd  # noqa: F401
-from . import view  # noqa: F401
-from . import delete  # noqa: F401
-from . import search  # noqa: F401
-from . import import_  # noqa: F401
-from . import export  # noqa: F401
+from . import (
+    add,
+    delete,
+    export,
+    import_,
+    search,
+    view,
+)
+from . import list as list_cmd
 
 __all__ = [
     "add",
-    "list_cmd",
-    "view",
     "delete",
-    "search",
-    "import_",
     "export",
+    "import_",
+    "list_cmd",
+    "search",
+    "view",
 ]

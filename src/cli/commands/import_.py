@@ -21,21 +21,19 @@ def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
     """Import models from a JSON file."""
     import json as _json
 
-    from src.services import ServiceHandler
-    from src.scripts.import_from_json import JsonImporter
     from src.cli.renderers.human import render_import_success
     from src.cli.renderers.json import render_json_success
+    from src.scripts.import_from_json import JsonImporter
 
     try:
-        with open(input_path, "r", encoding="utf-8") as f:
+        with open(input_path, encoding="utf-8") as f:
             data = _json.load(f)
     except (_json.JSONDecodeError, OSError) as exc:
         raise ImportError(
             f"Failed to read or parse JSON file: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
-    service = ServiceHandler()
     importer = JsonImporter()
 
     if dry_run:
@@ -64,7 +62,7 @@ def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
             raise ImportError(
                 f"Import validation failed: {exc}",
                 verbose_detail=str(exc),
-            )
+            ) from exc
         if obj.format == "json":
             render_json_success(
                 command="import",
@@ -80,7 +78,7 @@ def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
         raise ImportError(
             f"Import failed: {exc}",
             verbose_detail=str(exc),
-        )
+        ) from exc
 
     if not success:
         raise CLIError(

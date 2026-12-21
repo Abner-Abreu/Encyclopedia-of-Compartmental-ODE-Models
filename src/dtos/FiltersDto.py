@@ -1,6 +1,5 @@
 class FiltersDto:
-    """
-    Data Transfer Object for filter criteria when querying models.
+    """Data Transfer Object for filter criteria when querying models.
 
     This DTO encapsulates all possible filter parameters that can be
     applied when searching for models in the encyclopedia. Each field
@@ -18,14 +17,18 @@ class FiltersDto:
         article_contains (str | None): Filter by article name (partial match).
         all_linear (bool | None): If True, only return models where all
             parameters are linear. If False or None, no filter applied.
+
     """
-    def __init__(self, 
-                 name_contains:str | None,
-                 parameter_contains:str | None,
-                 compartment_contains:str | None,
-                 situation_contains: str | None,
-                 article_contains: str | None,
-                 all_linear: bool | None):
+
+    def __init__(
+        self,
+        name_contains: str | None,
+        parameter_contains: str | None,
+        compartment_contains: str | None,
+        situation_contains: str | None,
+        article_contains: str | None,
+        all_linear: bool | None,
+    ):
         self.name_contains = name_contains
         self.parameter_contains = parameter_contains
         self.compartment_contains = compartment_contains

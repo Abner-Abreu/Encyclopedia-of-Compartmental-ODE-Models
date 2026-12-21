@@ -4,6 +4,7 @@ Exercises the delete command's error-handling paths including deleting a
 nonexistent model (JSON and human formats) and dry-run human output.
 """
 
+import contextlib
 import json
 import os
 import sys
@@ -15,19 +16,18 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database.database_config import db  # noqa: E402
-from database import (  # noqa: E402
-    Model,
-    Compartment,
-    Param,
+from database import (
     Article,
-    Situation,
+    Compartment,
     Data,
+    Model,
     ModelCompartment,
     ModelParam,
+    Param,
+    Situation,
 )
-from src.cli.main import cli  # noqa: E402
-
+from database.database_config import db
+from src.cli.main import cli
 
 MODEL_A_JSON = (
     '{"name": "model_alpha_01",'
@@ -80,10 +80,8 @@ def temp_database():
                 ]
             )
             db.close()
-        try:
+        with contextlib.suppress(OSError):
             os.unlink(path)
-        except OSError:
-            pass
 
 
 @pytest.fixture
@@ -117,6 +115,7 @@ def _parse_json_output(result) -> dict:
 # delete command: not-found and dry-run human branches
 # ---------------------------------------------------------------------------
 
+
 def test_delete_nonexistent_model_json(runner):
     """Deleting a missing model returns NOT_FOUND (JSON format)."""
     result = _invoke_delete(runner, "nonexistent_model")
@@ -133,10 +132,8 @@ def test_delete_nonexistent_model_human(runner):
 
 
 def test_delete_dry_run_human_format(runner):
-    """delete --dry-run with --format human renders the human message."""
+    """Delete --dry-run with --format human renders the human message."""
     _invoke_add(runner, MODEL_A_JSON)
-    result = runner.invoke(
-        cli, ["--format", "human", "delete", "model_alpha_01", "--dry-run"]
-    )
+    result = runner.invoke(cli, ["--format", "human", "delete", "model_alpha_01", "--dry-run"])
     assert result.exit_code == 0, result.output
     assert "would be deleted" in result.output
