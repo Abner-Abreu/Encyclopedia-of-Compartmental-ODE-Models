@@ -125,9 +125,7 @@ class ValidationService:
     # Parameters
     # ------------------------------------------------------------------
 
-    def validate_parameters_names(
-        self, parameters: list[ParamDto]
-    ) -> list[DomainValidationError]:
+    def validate_parameters_names(self, parameters: list[ParamDto]) -> list[DomainValidationError]:
         """Validates all parameter names in a list.
 
         Args:
@@ -142,9 +140,7 @@ class ValidationService:
             errors.extend(self.is_valid_name(param.name, field="Param Name"))
         return errors
 
-    def validate_parameters_bounds(
-        self, parameters: list[ParamDto]
-    ) -> list[DomainValidationError]:
+    def validate_parameters_bounds(self, parameters: list[ParamDto]) -> list[DomainValidationError]:
         """Validates parameter bounds (min_value <= max_value).
 
         Only ``ParamInfoDto`` objects carry ``min_value``/``max_value``.
@@ -161,11 +157,7 @@ class ValidationService:
             if isinstance(param, ParamInfoDto):
                 min_val = param.min_value
                 max_val = param.max_value
-                if (
-                    min_val is not None
-                    and max_val is not None
-                    and min_val > max_val
-                ):
+                if min_val is not None and max_val is not None and min_val > max_val:
                     errors.append(
                         DomainValidationError(
                             f"Invalid bounds for parameter '{param.name}': "
@@ -179,9 +171,7 @@ class ValidationService:
     # Primitive validators
     # ------------------------------------------------------------------
 
-    def is_valid_name(
-        self, name: str, field: str = "Name"
-    ) -> list[DomainValidationError]:
+    def is_valid_name(self, name: str, field: str = "Name") -> list[DomainValidationError]:
         """Validates a name against length requirements.
 
         A valid name must:
@@ -199,9 +189,7 @@ class ValidationService:
         """
         errors: list[DomainValidationError] = []
         if name is None:
-            errors.append(
-                DomainValidationError("Name can't be empty", error_code="MISSING_NAME")
-            )
+            errors.append(DomainValidationError("Name can't be empty", error_code="MISSING_NAME"))
             return errors
         if len(name) >= self.MAX_NAME_SIZE:
             errors.append(
@@ -221,9 +209,7 @@ class ValidationService:
             )
         return errors
 
-    def is_valid_date(
-        self, value: date, field: str = "Date"
-    ) -> list[DomainValidationError]:
+    def is_valid_date(self, value: date, field: str = "Date") -> list[DomainValidationError]:
         """Validates a date against business rules.
 
         A valid date must:
@@ -240,9 +226,7 @@ class ValidationService:
         """
         errors: list[DomainValidationError] = []
         if value is None:
-            errors.append(
-                DomainValidationError("Date can't be empty", error_code="MISSING_DATE")
-            )
+            errors.append(DomainValidationError("Date can't be empty", error_code="MISSING_DATE"))
             return errors
         if value > self.MAX_DATE:
             errors.append(
