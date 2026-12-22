@@ -39,7 +39,7 @@ class ModelDto(BaseDto):
         self.data = data
 
     @classmethod
-    def from_entity(clc, model: Model) -> ModelDto:
+    def from_entity(cls, model: Model) -> ModelDto:
         """Creates an instance of ModelDto from an Model entity.
 
         Args:

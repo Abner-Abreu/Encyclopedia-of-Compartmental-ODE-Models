@@ -27,7 +27,7 @@ class ArticleDto(BaseDto):
         self.date = date
 
     @classmethod
-    def from_entity(clc, article: Article) -> ArticleDto:
+    def from_entity(cls, article: Article) -> ArticleDto:
         """Creates an instance of ArticleDto from an Article entity.
 
         Args:

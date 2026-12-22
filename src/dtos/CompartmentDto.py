@@ -24,11 +24,11 @@ class CompartmentDto(BaseDto):
         self.expression = expression
 
     @classmethod
-    def from_entity(clc, modelCompartment: ModelCompartment) -> CompartmentDto:
+    def from_entity(cls, model_compartment: ModelCompartment) -> CompartmentDto:
         """Creates an instance of CompartmentDto from a Compartment entity.
 
         Args:
-            modelCompartment (ModelCompartment): relation from which information
+            model_compartment (ModelCompartment): relation from which information
                 would be obtained.
 
         Returns:
@@ -36,6 +36,6 @@ class CompartmentDto(BaseDto):
 
         """
         return CompartmentDto(
-            name=modelCompartment.compartment.name,
-            expression=modelCompartment.expression,
+            name=model_compartment.compartment.name,
+            expression=model_compartment.expression,
         )

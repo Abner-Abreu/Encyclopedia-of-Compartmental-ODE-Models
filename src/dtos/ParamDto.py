@@ -21,7 +21,7 @@ class ParamDto(BaseDto):
         super().__init__(name)
 
     @classmethod
-    def from_entity(clc, param: Param) -> ParamDto:
+    def from_entity(cls, param: Param) -> ParamDto:
         """Creates an instance of ParamDto from an Param entity.
 
         Args:
