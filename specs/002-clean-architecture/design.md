@@ -86,6 +86,8 @@ cli/gui  →  application  →  domain  ←  infrastructure
 from typing import Protocol, TypeVar, Sequence
 
 T = TypeVar("T")
+
+
 class Repository(Protocol[T]):
     def add(self, entity: T) -> T: ...
     def get(self, id: str) -> T: ...
@@ -133,16 +135,35 @@ class CreateModelUseCase:
             situation = uow.situations.get_or_create(model_info.situation)
             data = uow.data.get_or_create(model_info.data) if model_info.data else None
 
-            model = Model(name=model_info.name, article=article.name, situation=situation.name, data=data.name if data else None)
+            model = Model(
+                name=model_info.name,
+                article=article.name,
+                situation=situation.name,
+                data=data.name if data else None,
+            )
             uow.models.add(model)
 
             for comp in model_info.compartments:
                 compartment = uow.compartments.get_or_create(comp.name)
-                uow.model_compartments.add(ModelCompartment(model=model.name, compartment=compartment.name, expression=comp.expression))
+                uow.model_compartments.add(
+                    ModelCompartment(
+                        model=model.name, compartment=compartment.name, expression=comp.expression
+                    )
+                )
 
             for par in model_info.params:
                 param = uow.params.get_or_create(par.name)
-                uow.model_params.add(ModelParam(model=model.name, param=param.name, linear=par.linear, symbol=par.symbol, meaning=par.meaning, min_value=par.min_value, max_value=par.max_value))
+                uow.model_params.add(
+                    ModelParam(
+                        model=model.name,
+                        param=param.name,
+                        linear=par.linear,
+                        symbol=par.symbol,
+                        meaning=par.meaning,
+                        min_value=par.min_value,
+                        max_value=par.max_value,
+                    )
+                )
 
             uow.commit()
         return Ok(True)
@@ -155,15 +176,25 @@ class CreateModelUseCase:
 from dataclasses import dataclass
 from pathlib import Path
 from application.use_cases import (
-    CreateModelUseCase, ListModelsUseCase, GetModelDetailsUseCase,
-    DeleteModelUseCase, ImportModelsUseCase, ExportModelsUseCase
+    CreateModelUseCase,
+    ListModelsUseCase,
+    GetModelDetailsUseCase,
+    DeleteModelUseCase,
+    ImportModelsUseCase,
+    ExportModelsUseCase,
 )
 from infrastructure.database import create_database, SqliteUnitOfWork
 from infrastructure.database.repositories import (
-    SqliteModelRepository, SqliteArticleRepository, SqliteParamRepository,
-    SqliteCompartmentRepository, SqliteSituationRepository,
-    SqliteDataRepository, SqliteModelCompartmentRepository, SqliteModelParamRepository
+    SqliteModelRepository,
+    SqliteArticleRepository,
+    SqliteParamRepository,
+    SqliteCompartmentRepository,
+    SqliteSituationRepository,
+    SqliteDataRepository,
+    SqliteModelCompartmentRepository,
+    SqliteModelParamRepository,
 )
+
 
 @dataclass(frozen=True)
 class Container:
@@ -206,14 +237,17 @@ def build_container(db_path: Path | None = None) -> Container:
 from container import build_container
 from gui.app import App
 
+
 def main():
     container = build_container()
     root = tk.Tk()
     app = App(root, container)  # Tkinter gets use cases
     root.mainloop()
 
+
 # src/cli/main.py (CLI)
 from container import build_container
+
 
 @click.group()
 @click.option("--db-path", type=click.Path(path_type=Path))
