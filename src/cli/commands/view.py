@@ -21,7 +21,7 @@ def view_cmd(obj: Any, name: str) -> None:
 
     try:
         info = service.get_all(name)
-    except (ValueError, DomainNotFoundError):
+    except ValueError, DomainNotFoundError:
         raise NotFoundError(
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",

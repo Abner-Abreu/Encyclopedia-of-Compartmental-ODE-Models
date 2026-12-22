@@ -34,7 +34,7 @@ def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
     # Verify model exists
     try:
         service.get_by_id(name)
-    except (ValueError, DomainNotFoundError):
+    except ValueError, DomainNotFoundError:
         raise NotFoundError(
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",
