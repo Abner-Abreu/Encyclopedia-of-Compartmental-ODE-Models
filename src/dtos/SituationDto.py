@@ -23,7 +23,7 @@ class SituationDto(BaseDto):
         self.description = description
 
     @classmethod
-    def from_entity(clc, situation: Situation) -> SituationDto:
+    def from_entity(cls, situation: Situation) -> SituationDto:
         """Creates an instance of SituationDto from an Situation entity.
 
         Args:

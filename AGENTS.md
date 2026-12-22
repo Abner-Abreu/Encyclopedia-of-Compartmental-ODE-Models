@@ -47,13 +47,20 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - PEP 8; type vars use CapWords short names (`T`, `AnyStr`), with `_co`/`_contra` suffixes only for variance.
 - Validate inputs at boundaries (fail fast).
 
+## Linting (Ruff)
+
+- Rules are configured in `pyproject.toml` under `[tool.ruff]` and `[tool.ruff.lint]`.
+- Selected rule sets: `E`, `W`, `F`, `I`, `B`, `UP`, `C4`, `SIM`, `PERF`, `RET`, `TCH`, `RUF`.
+- `E501` (max line length) is ignored; line length is managed by the formatter.
+- Lint targets: `src/` and `tests/` only.
+- Before commit: `ruff check src/ tests/` and `ruff format --check src/ tests/` must pass.
+
 ## Testing
 
 - Naming: `test_<unit>_<scenario>_<expected>`.
 - File suffix: append `_unit` to test files in `tests/unit/` and `_integration` to test files in `tests/integration/` (e.g. `test_cli_add_unit.py`, `test_cli_add_integration.py`).
 - Minimum coverage: unit >=90%, integration >=70%.
 - tests/unit uses in-memory SQLite; tests/integration uses temporary SQLite fixtures (conftest).
-- Before commit: pytest + pip-audit + ruff check must pass.
 
 ## Guardrails (Never do)
 

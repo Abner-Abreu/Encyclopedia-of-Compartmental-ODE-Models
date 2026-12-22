@@ -4,6 +4,7 @@ from typing import Any
 
 import click
 
+from domain.errors import NotFoundError as DomainNotFoundError
 from src.cli.errors import CLIError, NotFoundError
 
 
@@ -33,7 +34,7 @@ def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
     # Verify model exists
     try:
         service.get_by_id(name)
-    except ValueError:
+    except ValueError, DomainNotFoundError:
         raise NotFoundError(
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",

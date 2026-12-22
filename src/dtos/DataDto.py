@@ -29,7 +29,7 @@ class DataDto(BaseDto):
         self.source = source
 
     @classmethod
-    def from_entity(clc, data: Data) -> DataDto:
+    def from_entity(cls, data: Data) -> DataDto:
         """Creates an instance of DataDto from an data entity.
 
         Args:

@@ -106,7 +106,7 @@ class ModelsView:
             {"id": "name", "text": "Name", "width": 250},
             {"id": "situation", "text": "Situation", "width": 120},
             {"id": "article", "text": "Article", "width": 120},
-            {"id": "all_lineal", "text": "All Lineal", "width": 120},
+            {"id": "all_linear", "text": "All Lineal", "width": 120},
         ]
 
         self.table = DataTable(self.frame, columns, height=18)
@@ -185,14 +185,14 @@ class ModelsView:
                 article = "Not found"
             try:
                 params = self.service.model.get_params(m.name)
-                all_lineal = "Yes"
+                all_linear = "Yes"
                 for param in params:
                     if not param.linear:
-                        all_lineal = "NO"
+                        all_linear = "NO"
             except Exception:
-                all_lineal = "Not found"
+                all_linear = "Not found"
 
-            data.append([m.name, situation, article, all_lineal])
+            data.append([m.name, situation, article, all_linear])
         self.table.load_data(data)
 
     def _apply_filters(self, filters: FiltersDto | None):

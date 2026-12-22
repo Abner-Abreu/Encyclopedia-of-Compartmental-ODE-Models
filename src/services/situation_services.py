@@ -3,6 +3,7 @@ import logging
 from peewee import DoesNotExist, IntegrityError
 
 from database import Model, Situation, db
+from domain.errors import DuplicateError, NotFoundError
 from dtos import ModelDto, SituationDto
 
 from .base_services import BaseServices
@@ -29,7 +30,7 @@ class SituationService(BaseServices):
             Situation: The created Situation instance.
 
         Raises:
-            ValueError: If a situation with the same name already exists.
+            DuplicateError: If a situation with the same name already exists.
 
         """
         try:
@@ -40,7 +41,10 @@ class SituationService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating situation {name}: {e}")
-            raise ValueError(f"A Situation with name '{name}' already exists") from e
+            raise DuplicateError(
+                f"A Situation with name '{name}' already exists",
+                error_code="DUPLICATE",
+            ) from e
 
     def get_by_id(self, name: str) -> Situation:
         """Retrieves a situation by its unique identifier.
@@ -52,14 +56,14 @@ class SituationService(BaseServices):
             Situation: The Situation instance matching the given ID.
 
         Raises:
-            ValueError: If no situation is found with the given name.
+            NotFoundError: If no situation is found with the given name.
 
         """
         try:
             return Situation.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Situation {name} not found")
-            raise ValueError(f"Situation {name} not found") from None
+            raise NotFoundError(f"Situation {name} not found", error_code="NOT_FOUND") from None
 
     def to_list(self) -> list[SituationDto]:
         """Retrieves a list of all situations in the system.
@@ -98,7 +102,7 @@ class SituationService(BaseServices):
             bool: True if the situation was successfully deleted.
 
         Raises:
-            ValueError: If no situation is found with the given name.
+            NotFoundError: If no situation is found with the given name.
 
         Note:
             This method uses db.atomic() to ensure the operation is
@@ -127,7 +131,7 @@ class SituationService(BaseServices):
                 models associated with the situation.
 
         Raises:
-            ValueError: If no situation is found with the given name.
+            NotFoundError: If no situation is found with the given name.
 
         """
         situation = self.get_by_id(name)

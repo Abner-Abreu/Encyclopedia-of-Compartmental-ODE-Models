@@ -4,6 +4,7 @@ from typing import Any
 
 import click
 
+from domain.errors import NotFoundError as DomainNotFoundError
 from src.cli.errors import CLIError, NotFoundError
 
 
@@ -20,7 +21,7 @@ def view_cmd(obj: Any, name: str) -> None:
 
     try:
         info = service.get_all(name)
-    except ValueError:
+    except ValueError, DomainNotFoundError:
         raise NotFoundError(
             f"Model '{name}' not found.",
             error_code="MODEL_NOT_FOUND",

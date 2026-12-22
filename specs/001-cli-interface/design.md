@@ -1,4 +1,4 @@
-# CLI-001: Design Document
+# 001-cli-interface: Design Document
 
 ## Architecture
 

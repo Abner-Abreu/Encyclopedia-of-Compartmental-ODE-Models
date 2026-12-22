@@ -4,6 +4,7 @@ from typing import TYPE_CHECKING
 from peewee import DoesNotExist, IntegrityError
 
 from database import Data, Model, db
+from domain.errors import DuplicateError, NotFoundError
 from dtos import DataDto, ModelDto
 
 if TYPE_CHECKING:
@@ -35,7 +36,7 @@ class DataService(BaseServices):
             Data: The created Data instance.
 
         Raises:
-            ValueError: If a data entry with the same name already exists.
+            DuplicateError: If a data entry with the same name already exists.
 
         """
         try:
@@ -46,7 +47,10 @@ class DataService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating data {name}: {e}")
-            raise ValueError(f"A Data with name '{name}' already exists") from e
+            raise DuplicateError(
+                f"A Data with name '{name}' already exists",
+                error_code="DUPLICATE",
+            ) from e
 
     def get_by_id(self, name: str) -> Data:
         """Retrieves a data entry by its unique identifier.
@@ -58,14 +62,14 @@ class DataService(BaseServices):
             Data: The Data instance matching the given ID.
 
         Raises:
-            ValueError: If no data entry is found with the given name.
+            NotFoundError: If no data entry is found with the given name.
 
         """
         try:
             return Data.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Data {name} not found")
-            raise ValueError(f"Data {name} not found") from None
+            raise NotFoundError(f"Data {name} not found", error_code="NOT_FOUND") from None
 
     def to_list(self) -> list[DataDto]:
         """Retrieves a list of all data entries in the system.
@@ -104,7 +108,7 @@ class DataService(BaseServices):
             bool: True if the data entry was successfully deleted.
 
         Raises:
-            ValueError: If no data entry is found with the given name.
+            NotFoundError: If no data entry is found with the given name.
 
         Note:
             This method uses db.atomic() to ensure the operation is
@@ -133,7 +137,7 @@ class DataService(BaseServices):
                 models associated with the data entry.
 
         Raises:
-            ValueError: If no data entry is found with the given name.
+            NotFoundError: If no data entry is found with the given name.
 
         """
         data = self.get_by_id(name)

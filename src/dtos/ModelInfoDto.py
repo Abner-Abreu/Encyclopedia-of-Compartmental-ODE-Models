@@ -57,7 +57,7 @@ class ModelInfoDto(ModelDto):
 
     @classmethod
     def from_entity(
-        clc,
+        cls,
         model: Model,
         compartments: list[ModelCompartment],
         params: list[ModelParam],
