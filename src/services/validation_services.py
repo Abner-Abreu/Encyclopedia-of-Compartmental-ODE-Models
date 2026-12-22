@@ -1,39 +1,43 @@
+"""Service class for validating model data and related entities.
+
+This service provides validation methods for all entities in the system:
+models, compartments, parameters, articles, situations, and data.
+It ensures that data meets business rules before being passed to the
+application layer for persistence.
+
+Unlike the previous implementation, validation methods return a
+``list[ValidationError]`` (empty when valid) instead of a boolean, so
+all validation problems are collected and reported at once rather than
+short-circuiting on the first failure.
+
+The service validates:
+    - Name length (between 8 and 100 characters)
+    - Name is not None or empty
+    - Dates are not in the future
+    - All fields are properly formatted
+    - Parameter bounds (min_value <= max_value)
+
+Validation is performed at the DTO level before passing data to
+the service layer for persistence.
+
+Attributes:
+    MIN_NAME_SIZE (int): Minimum allowed length for a name (8 characters).
+    MAX_NAME_SIZE (int): Maximum allowed length for a name (100 characters).
+    MAX_DATE (datetime): Maximum allowed date (today's date).
+
+"""
+
 import logging
 from datetime import date
 
+from domain.errors import ValidationError as DomainValidationError
 from dtos import CompartmentDto, ModelInfoDto, ParamDto, ParamInfoDto
 
 logger = logging.getLogger(__name__)
 
 
 class ValidationService:
-    """Service class for validating model data and related entities.
-
-    This service provides validation methods for all entities in the system:
-    models, compartments, parameters, articles, situations, and data.
-    It ensures that data meets business rules before being persisted to
-    the database.
-
-    The service validates:
-        - Name length (between 8 and 100 characters)
-        - Name is not None or empty
-        - Dates are not in the future
-        - All fields are properly formatted
-
-    Validation is performed at the DTO level before passing data to
-    the service layer for persistence.
-
-    Attributes:
-        MIN_NAME_SIZE (int): Minimum allowed length for a name (8 characters).
-        MAX_NAME_SIZE (int): Maximum allowed length for a name (100 characters).
-        MAX_DATE (datetime): Maximum allowed date (today's date).
-
-    Note:
-        All validation methods log warnings for invalid data and
-        return False when validation fails. Successful validations
-        are logged at INFO level.
-
-    """
+    """Service class for validating model data and related entities."""
 
     # Name validation constants
     MIN_NAME_SIZE = 8
@@ -42,140 +46,142 @@ class ValidationService:
     # Date validation constants
     MAX_DATE = date.today()
 
-    def IsValidModelInfo(self, model_info: ModelInfoDto) -> bool:
+    # ------------------------------------------------------------------
+    # ModelInfo aggregate validation
+    # ------------------------------------------------------------------
+
+    def is_valid_model_info(self, model_info: ModelInfoDto) -> list[DomainValidationError]:
         """Validates all data within a ModelInfoDto.
 
-        This method performs comprehensive validation on all fields
-        of the ModelInfoDto, including nested objects (compartments,
-        parameters, situation, article, data).
+        Collects every validation problem across the model and its
+        nested objects (compartments, parameters, situation, article,
+        data) and returns them as a list. An empty list means valid.
 
         Args:
             model_info: The ModelInfoDto to validate.
 
         Returns:
-            bool: True if all validation passes, False otherwise.
+            list[ValidationError]: All validation problems found, or an
+                empty list when the model info is valid.
 
         """
-        if not self.validate_model_info_names(model_info):
-            logger.warning("Failed Validation: Name Validation Error")
-            return False
-        logger.info("Successful Validation")
-        return True
+        errors: list[DomainValidationError] = []
+        errors.extend(self.validate_model_info_names(model_info))
+        if errors:
+            logger.warning("Failed Validation: %d error(s) found", len(errors))
+        else:
+            logger.info("Successful Validation")
+        return errors
 
-    def validate_model_info_names(self, model_info: ModelInfoDto) -> bool:
+    def validate_model_info_names(self, model_info: ModelInfoDto) -> list[DomainValidationError]:
         """Validates all name and date fields within a ModelInfoDto.
 
-        This method calls individual validation methods for each field
-        within the ModelInfoDto and its nested objects.
-
         Args:
             model_info: The ModelInfoDto to validate.
 
         Returns:
-            bool: True if all validation passes, False otherwise.
-
-        Note:
-            This method short-circuits and returns False on the first
-            validation failure, logging the specific error.
+            list[ValidationError]: All validation problems found.
 
         """
-        if not self.IsValidName(model_info.name):
-            logger.error(f"Invalid Model Name: {model_info.name}")
-            return False
-        if not self.IsValidName(model_info.situation.name):
-            logger.error(f"Invalid Situation Name: {model_info.situation.name}")
-            return False
-        if not self.IsValidName(model_info.article.name):
-            logger.error(f"Invalid Article Name: {model_info.article.name}")
-            return False
-        if not self.IsValidName(model_info.article.author):
-            logger.error(f"Invalid Article Author: {model_info.article.author}")
-            return False
-        if not self.IsValidDate(model_info.article.date):
-            logger.error(f"Invalid Article Date: {model_info.article.date}")
-            return False
+        errors: list[DomainValidationError] = []
+        errors.extend(self.is_valid_name(model_info.name, field="Model Name"))
+        errors.extend(self.is_valid_name(model_info.situation.name, field="Situation Name"))
+        errors.extend(self.is_valid_name(model_info.article.name, field="Article Name"))
+        errors.extend(self.is_valid_name(model_info.article.author, field="Article Author"))
+        errors.extend(self.is_valid_date(model_info.article.date, field="Article Date"))
+
         if model_info.data is not None:
-            if not self.IsValidName(model_info.data.name):
-                logger.error(f"Invalid Data Name: {model_info.data.name}")
-                return False
-            if not self.IsValidDate(model_info.data.date):
-                logger.error(f"Invalid Data Date: {model_info.data.date}")
-                return False
-        elif (
-            not self.validate_compartments_name(model_info.compartments)
-            or not self.validate_parameters_name(model_info.params)
-            or not self.validate_parameters_bounds(model_info.params)
-        ):
-            return False
+            errors.extend(self.is_valid_name(model_info.data.name, field="Data Name"))
+            errors.extend(self.is_valid_date(model_info.data.date, field="Data Date"))
+        else:
+            errors.extend(self.validate_compartments_names(model_info.compartments))
+            errors.extend(self.validate_parameters_names(model_info.params))
+            errors.extend(self.validate_parameters_bounds(model_info.params))
 
-        return True
+        return errors
 
-    def validate_compartments_name(self, compartments: list[CompartmentDto]) -> bool:
+    # ------------------------------------------------------------------
+    # Compartments
+    # ------------------------------------------------------------------
+
+    def validate_compartments_names(
+        self, compartments: list[CompartmentDto]
+    ) -> list[DomainValidationError]:
         """Validates all compartment names in a list.
 
         Args:
             compartments: List of CompartmentDto objects to validate.
 
         Returns:
-            bool: True if all compartment names are valid, False otherwise.
-
-        Note:
-            Returns False on the first invalid name found.
+            list[ValidationError]: All validation problems found.
 
         """
+        errors: list[DomainValidationError] = []
         for comp in compartments:
-            if not self.IsValidName(comp.name):
-                logger.error(f"Invalid Compartment Name: {comp.name}")
-                return False
-        return True
+            errors.extend(self.is_valid_name(comp.name, field="Compartment Name"))
+        return errors
 
-    def validate_parameters_name(self, parameters: list[ParamDto]) -> bool:
+    # ------------------------------------------------------------------
+    # Parameters
+    # ------------------------------------------------------------------
+
+    def validate_parameters_names(
+        self, parameters: list[ParamDto]
+    ) -> list[DomainValidationError]:
         """Validates all parameter names in a list.
 
         Args:
             parameters: List of ParamDto objects to validate.
 
         Returns:
-            bool: True if all parameter names are valid, False otherwise.
-
-        Note:
-            Returns False on the first invalid name found.
+            list[ValidationError]: All validation problems found.
 
         """
+        errors: list[DomainValidationError] = []
         for param in parameters:
-            if not self.IsValidName(param.name):
-                logger.error(f"Invalid Param Name: {param.name}")
-                return False
-        return True
+            errors.extend(self.is_valid_name(param.name, field="Param Name"))
+        return errors
 
-    def validate_parameters_bounds(self, parameters: list[ParamDto]) -> bool:
-        """Validates parameter bounds (min_value <= max_value) for ParamInfoDto objects.
+    def validate_parameters_bounds(
+        self, parameters: list[ParamDto]
+    ) -> list[DomainValidationError]:
+        """Validates parameter bounds (min_value <= max_value).
+
+        Only ``ParamInfoDto`` objects carry ``min_value``/``max_value``.
 
         Args:
             parameters: List of ParamDto objects to validate.
 
         Returns:
-            bool: True if all bounds are valid, False otherwise.
-
-        Note:
-            Only validates ParamInfoDto objects which have min_value/max_value attributes.
-            Returns False on the first invalid bound found.
+            list[ValidationError]: All validation problems found.
 
         """
+        errors: list[DomainValidationError] = []
         for param in parameters:
-            # Only validate ParamInfoDto which has min_value/max_value
             if isinstance(param, ParamInfoDto):
                 min_val = param.min_value
                 max_val = param.max_value
-                if min_val is not None and max_val is not None and min_val > max_val:
-                    logger.error(
-                        f"Invalid bounds for parameter '{param.name}': "
-                        f"min_value ({min_val}) cannot exceed max_value ({max_val})"
+                if (
+                    min_val is not None
+                    and max_val is not None
+                    and min_val > max_val
+                ):
+                    errors.append(
+                        DomainValidationError(
+                            f"Invalid bounds for parameter '{param.name}': "
+                            f"min_value ({min_val}) cannot exceed max_value ({max_val})",
+                            error_code="INVALID_BOUNDS",
+                        )
                     )
-                    return False
-        return True
+        return errors
 
-    def IsValidName(self, name: str) -> bool:
+    # ------------------------------------------------------------------
+    # Primitive validators
+    # ------------------------------------------------------------------
+
+    def is_valid_name(
+        self, name: str, field: str = "Name"
+    ) -> list[DomainValidationError]:
         """Validates a name against length requirements.
 
         A valid name must:
@@ -185,29 +191,39 @@ class ValidationService:
 
         Args:
             name: The name string to validate.
+            field: Human-readable field name for error messages.
 
         Returns:
-            bool: True if the name is valid, False otherwise.
+            list[ValidationError]: All validation problems found.
 
         """
+        errors: list[DomainValidationError] = []
         if name is None:
-            logger.error("Name can't be empty")
-            return False
+            errors.append(
+                DomainValidationError("Name can't be empty", error_code="MISSING_NAME")
+            )
+            return errors
         if len(name) >= self.MAX_NAME_SIZE:
-            logger.error(
-                f"Invalid name {name}: It must contain at most {self.MAX_NAME_SIZE} characters"
+            errors.append(
+                DomainValidationError(
+                    f"Invalid {field} {name}: It must contain at most "
+                    f"{self.MAX_NAME_SIZE} characters",
+                    error_code="NAME_TOO_LONG",
+                )
             )
-            return False
         if len(name) < self.MIN_NAME_SIZE:
-            logger.error(
-                f"Invalid name {name}: it must contain at least {self.MIN_NAME_SIZE} characters"
+            errors.append(
+                DomainValidationError(
+                    f"Invalid {field} {name}: it must contain at least "
+                    f"{self.MIN_NAME_SIZE} characters",
+                    error_code="NAME_TOO_SHORT",
+                )
             )
-            return False
+        return errors
 
-        logger.info(f"Name '{name}' is valid")
-        return True
-
-    def IsValidDate(self, date: date) -> bool:
+    def is_valid_date(
+        self, value: date, field: str = "Date"
+    ) -> list[DomainValidationError]:
         """Validates a date against business rules.
 
         A valid date must:
@@ -215,18 +231,24 @@ class ValidationService:
             - Not be in the future (must be <= today's date)
 
         Args:
-            date: The datetime object to validate.
+            value: The date object to validate.
+            field: Human-readable field name for error messages.
 
         Returns:
-            bool: True if the date is valid, False otherwise.
+            list[ValidationError]: All validation problems found.
 
         """
-        if date is None:
-            logger.error("Date can't be empty")
-            return False
-        if date > self.MAX_DATE:
-            logger.error(f"Invalid date {date}: date can't be in the future")
-            return False
-
-        logger.info(f"Date '{date}' is valid")
-        return True
+        errors: list[DomainValidationError] = []
+        if value is None:
+            errors.append(
+                DomainValidationError("Date can't be empty", error_code="MISSING_DATE")
+            )
+            return errors
+        if value > self.MAX_DATE:
+            errors.append(
+                DomainValidationError(
+                    f"Invalid {field} {value}: date can't be in the future",
+                    error_code="INVALID_DATE",
+                )
+            )
+        return errors

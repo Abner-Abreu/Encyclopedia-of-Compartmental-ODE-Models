@@ -77,7 +77,7 @@ class ServiceHandler:
             Model: The Model instance matching the given name.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         return self.model.get_by_id(name)
@@ -93,7 +93,7 @@ class ServiceHandler:
                 associated relationships.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         return self.model.get_all(name)
@@ -108,7 +108,7 @@ class ServiceHandler:
             bool: True if the model was successfully deleted.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         return self.model.delete(name)
@@ -139,8 +139,12 @@ class ServiceHandler:
 
         """
         # Basic name validation
-        if not self.validation.IsValidModelInfo(model_info):
-            logger.error(f"Model {model_info.name} not created: Validation Error")
+        validation_errors = self.validation.is_valid_model_info(model_info)
+        if validation_errors:
+            logger.error(
+                f"Model {model_info.name} not created: Validation Error "
+                f"({len(validation_errors)} problem(s))"
+            )
             return False
 
         with db.atomic():

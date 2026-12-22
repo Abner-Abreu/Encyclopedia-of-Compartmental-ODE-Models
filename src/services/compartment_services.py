@@ -3,6 +3,7 @@ import logging
 from peewee import DoesNotExist, IntegrityError
 
 from database import Compartment, Model, ModelCompartment, db
+from domain.errors import DuplicateError, NotFoundError
 from dtos import CompartmentDto, ModelDto
 
 from .base_services import BaseServices
@@ -28,7 +29,7 @@ class CompartmentService(BaseServices):
             Compartment: The created Compartment instance.
 
         Raises:
-            ValueError: If a compartment with the same name already exists.
+            DuplicateError: If a compartment with the same name already exists.
 
         """
         try:
@@ -39,7 +40,10 @@ class CompartmentService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating compartment {name}: {e}")
-            raise ValueError(f"A Compartment with name '{name}' already exists") from e
+            raise DuplicateError(
+                f"A Compartment with name '{name}' already exists",
+                error_code="DUPLICATE",
+            ) from e
 
     def get_by_id(self, name: str) -> Compartment:
         """Retrieves a compartment by its unique identifier.
@@ -51,14 +55,14 @@ class CompartmentService(BaseServices):
             Compartment: The Compartment instance matching the given ID.
 
         Raises:
-            ValueError: If no compartment is found with the given name.
+            NotFoundError: If no compartment is found with the given name.
 
         """
         try:
             return Compartment.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Compartment {name} not found")
-            raise ValueError(f"Compartment {name} not found") from None
+            raise NotFoundError(f"Compartment {name} not found", error_code="NOT_FOUND") from None
 
     def to_list(self) -> list[CompartmentDto]:
         """Retrieves a list of all compartments in the system.
@@ -102,7 +106,7 @@ class CompartmentService(BaseServices):
             bool: True if the compartment was successfully deleted.
 
         Raises:
-            ValueError: If no compartment is found with the given name.
+            NotFoundError: If no compartment is found with the given name.
 
         Note:
             This method uses db.atomic() to ensure the operation is
@@ -133,7 +137,7 @@ class CompartmentService(BaseServices):
                 models associated with the compartment.
 
         Raises:
-            ValueError: If no compartment is found with the given name.
+            NotFoundError: If no compartment is found with the given name.
 
         """
         compartment = self.get_by_id(name)
@@ -161,7 +165,7 @@ class CompartmentService(BaseServices):
             ModelCompartment: The created ModelCompartment relationship instance.
 
         Raises:
-            ValueError: If the relationship cannot be created (e.g.,
+            DuplicateError: If the relationship cannot be created (e.g.,
                 duplicate relationship or one of the entities does not exist).
 
         """
@@ -177,6 +181,6 @@ class CompartmentService(BaseServices):
             logger.error(
                 f"Error when creating relation Model: {modelName} - Compartment: {compartmentName}: {e}"
             )
-            raise ValueError(
+            raise DuplicateError(
                 f"A relation Model: {modelName} - Compartment: {compartmentName} cannot be created"
             ) from e

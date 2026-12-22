@@ -3,6 +3,7 @@ import logging
 from peewee import JOIN, DoesNotExist, IntegrityError, fn
 
 from database import Compartment, Model, ModelCompartment, ModelParam, Param, db
+from domain.errors import DuplicateError, NotFoundError
 from dtos import (
     ArticleDto,
     CompartmentDto,
@@ -37,7 +38,7 @@ class ModelService(BaseServices):
             Model: The created Model instance.
 
         Raises:
-            ValueError: If a model with the same name already exists.
+            DuplicateError: If a model with the same name already exists.
 
         """
         try:
@@ -48,7 +49,10 @@ class ModelService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating model {name}: {e}")
-            raise ValueError(f"A model with name '{name}' already exists") from e
+            raise DuplicateError(
+                f"A model with name '{name}' already exists",
+                error_code="DUPLICATE",
+            ) from e
 
     def get_by_id(self, name: str) -> Model:
         """Retrieves a model by its unique identifier.
@@ -60,14 +64,14 @@ class ModelService(BaseServices):
             Model: The Model instance matching the given ID.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         try:
             return Model.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Model {name} not found")
-            raise ValueError(f"Model {name} not found") from None
+            raise NotFoundError(f"Model {name} not found", error_code="NOT_FOUND") from None
 
     def to_list(self, filters: FiltersDto | None = None) -> list[ModelDto]:
         """Retrieves a list of models with optional filtering.
@@ -164,7 +168,7 @@ class ModelService(BaseServices):
             bool: True if the model was successfully deleted.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         Note:
             This method uses db.atomic() to ensure the operation is
@@ -194,7 +198,7 @@ class ModelService(BaseServices):
                 representing all compartments associated with the model.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         model = self.get_by_id(name)
@@ -221,7 +225,7 @@ class ModelService(BaseServices):
                 all parameters associated with the model, including metadata.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         model = self.get_by_id(name)
@@ -241,7 +245,7 @@ class ModelService(BaseServices):
                 article.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         model = self.get_by_id(name)
@@ -259,7 +263,7 @@ class ModelService(BaseServices):
                 situation.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         model = self.get_by_id(name)
@@ -280,7 +284,7 @@ class ModelService(BaseServices):
                 entry or None if there is no associated data
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         model = self.get_by_id(name)
@@ -303,7 +307,7 @@ class ModelService(BaseServices):
                 associated relationships.
 
         Raises:
-            ValueError: If no model is found with the given name.
+            NotFoundError: If no model is found with the given name.
 
         """
         model = self.get_by_id(name)

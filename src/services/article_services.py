@@ -3,6 +3,7 @@ import logging
 from peewee import DoesNotExist, IntegrityError
 
 from database import Article, Model, db
+from domain.errors import DuplicateError, NotFoundError
 from dtos import ArticleDto, ModelDto
 
 from .base_services import BaseServices
@@ -30,7 +31,7 @@ class ArticleService(BaseServices):
             Article: The created Article instance.
 
         Raises:
-            ValueError: If an article with the same name already exists.
+            DuplicateError: If an article with the same name already exists.
 
         """
         try:
@@ -40,7 +41,10 @@ class ArticleService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating article {name}: {e}")
-            raise ValueError(f"An Article with name '{name}' already exists") from e
+            raise DuplicateError(
+                f"An Article with name '{name}' already exists",
+                error_code="DUPLICATE",
+            ) from e
 
     def get_by_id(self, name: str) -> Article:
         """Retrieves an article by its unique identifier.
@@ -52,14 +56,14 @@ class ArticleService(BaseServices):
             Article: The Article instance matching the given ID.
 
         Raises:
-            ValueError: If no article is found with the given name.
+            NotFoundError: If no article is found with the given name.
 
         """
         try:
             return Article.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Article {name} not found")
-            raise ValueError(f"Article {name} not found") from None
+            raise NotFoundError(f"Article {name} not found", error_code="NOT_FOUND") from None
 
     def to_list(self) -> list[ArticleDto]:
         """Retrieves a list of all articles in the system.
@@ -103,7 +107,7 @@ class ArticleService(BaseServices):
             bool: True if the article was successfully deleted.
 
         Raises:
-            ValueError: If no article is found with the given name.
+            NotFoundError: If no article is found with the given name.
 
         Note:
             This method uses db.atomic() to ensure the operation is
@@ -134,7 +138,7 @@ class ArticleService(BaseServices):
                 models associated with the article.
 
         Raises:
-            ValueError: If no article is found with the given name.
+            NotFoundError: If no article is found with the given name.
 
         """
         article = self.get_by_id(name)

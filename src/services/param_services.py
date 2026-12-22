@@ -3,6 +3,7 @@ import logging
 from peewee import DoesNotExist, IntegrityError
 
 from database import Model, ModelParam, Param, db
+from domain.errors import DuplicateError, NotFoundError
 from dtos import ModelDto, ParamDto
 
 from .base_services import BaseServices
@@ -30,7 +31,7 @@ class ParamService(BaseServices):
             Param: The created Param instance.
 
         Raises:
-            ValueError: If a parameter with the same name already exists.
+            DuplicateError: If a parameter with the same name already exists.
 
         """
         try:
@@ -41,7 +42,10 @@ class ParamService(BaseServices):
 
         except IntegrityError as e:
             logger.error(f"Error when creating param {name}: {e}")
-            raise ValueError(f"A Param with name '{name}' already exists") from e
+            raise DuplicateError(
+                f"A Param with name '{name}' already exists",
+                error_code="DUPLICATE",
+            ) from e
 
     def get_by_id(self, name: str) -> Param:
         """Retrieves a parameter by its unique identifier.
@@ -53,14 +57,14 @@ class ParamService(BaseServices):
             Param: The Param instance matching the given ID.
 
         Raises:
-            ValueError: If no parameter is found with the given name.
+            NotFoundError: If no parameter is found with the given name.
 
         """
         try:
             return Param.get_by_id(name)
         except DoesNotExist:
             logger.warning(f"Param {name} not found")
-            raise ValueError(f"Param {name} not found") from None
+            raise NotFoundError(f"Param {name} not found", error_code="NOT_FOUND") from None
 
     def to_list(self) -> list[ParamDto]:
         """Retrieves a list of all parameters in the system.
@@ -99,7 +103,7 @@ class ParamService(BaseServices):
             bool: True if the parameter was successfully deleted.
 
         Raises:
-            ValueError: If no parameter is found with the given name.
+            NotFoundError: If no parameter is found with the given name.
 
         Note:
             This method uses db.atomic() to ensure the operation is
@@ -128,7 +132,7 @@ class ParamService(BaseServices):
                 models associated with the parameter.
 
         Raises:
-            ValueError: If no parameter is found with the given name.
+            NotFoundError: If no parameter is found with the given name.
 
         """
         param = self.get_by_id(name)
@@ -169,7 +173,7 @@ class ParamService(BaseServices):
             ModelParam: The created ModelParam relationship instance.
 
         Raises:
-            ValueError: If the relationship cannot be created (e.g.,
+            DuplicateError: If the relationship cannot be created (e.g.,
                 duplicate relationship or one of the entities does not exist).
 
         """
@@ -195,6 +199,6 @@ class ParamService(BaseServices):
             logger.error(
                 f"Error when creating relation Model: {modelName} - Param: {paramName}: {e}"
             )
-            raise ValueError(
+            raise DuplicateError(
                 f"A relation Model: {modelName} - Param: {paramName} cannot be created"
             ) from e
