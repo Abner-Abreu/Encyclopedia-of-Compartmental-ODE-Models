@@ -2,9 +2,9 @@
 
 ## Phase 0: Safety Net (no behavior change)
 
-- [ ] 0.1 Add characterization test: run full suite and save current CLI JSON output snapshots (meta/data/errors, exit codes 0/1/2/3) — these are already covered by 197 existing tests; verify all pass untouched
-- [ ] 0.2 Pin current DB schema: add test that `create_tables` on fresh DB matches `data/` round-trip export/import
-- [ ] 0.3 Verify `pytest + ruff + pip-audit` all green as baseline
+- [x] 0.1 Add characterization test: run full suite and save current CLI JSON output snapshots (meta/data/errors, exit codes 0/1/2/3) — these are already covered by 197 existing tests; verify all pass untouched
+- [x] 0.2 Pin current DB schema: add test that `create_tables` on fresh DB matches `data/` round-trip export/import
+- [x] 0.3 Verify `pytest + ruff + pip-audit` all green as baseline
 
 **DoD:** `pytest` green (197 tests); `ruff check src/ tests/` clean; `pip-audit` clean; no src changes
 
