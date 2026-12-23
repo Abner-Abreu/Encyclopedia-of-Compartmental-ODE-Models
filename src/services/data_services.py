@@ -1,147 +1,111 @@
-import logging
-from typing import TYPE_CHECKING
+"""Service class for managing Data entities and their relationships.
 
-from peewee import DoesNotExist, IntegrityError
+All persistence is delegated to Peewee-backed repositories in the
+infrastructure layer; this service contains no ORM calls.
+"""
 
-from database import Data, Model, db
-from domain.errors import DuplicateError, NotFoundError
+from __future__ import annotations
+
 from dtos import DataDto, ModelDto
+from infrastructure.database.repositories import (
+    SqliteDataRepository,
+    SqliteModelRepository,
+)
 
-if TYPE_CHECKING:
-    from datetime import date
-
-from .base_services import BaseServices
-
-logger = logging.getLogger(__name__)
+logger = __import__("logging").getLogger(__name__)
 
 
-class DataService(BaseServices):
-    """Service class for managing Data entities and their relationships.
+class DataService:
+    """Service class for managing Data entities."""
 
-    This service provides CRUD operations for Data entities as well as
-    methods for managing the relationships between data entries
-    and models through the ModelData junction table.
-    """
+    def __init__(self) -> None:
+        self._data_repo = SqliteDataRepository()
+        self._model_repo = SqliteModelRepository()
 
-    def create(self, name: str, place: str, date: date, source: str) -> Data:
+    # ------------------------------------------------------------------
+    # CRUD
+    # ------------------------------------------------------------------
+
+    def create(self, name: str, place: str, date, source: str):
         """Creates a new data entry.
 
         Args:
             name: Unique identifier of the data entry (primary key).
             place: Location where the data was collected.
             date: Date when the data was collected.
-            source: Source of the data set, can be a url or similar.
+            source: Source of the data set.
 
         Returns:
-            Data: The created Data instance.
+            The created domain Data entity.
 
         Raises:
             DuplicateError: If a data entry with the same name already exists.
-
         """
-        try:
-            data = Data.create(name=name, place=place, date=date, source=source)
-            logger.info(f"Data created: {name}")
+        from domain.models.data import Data as DomainData
 
-            return data
+        data = DomainData(name=name, place=place, date=date, source=source)
+        return self._data_repo.add(data)
 
-        except IntegrityError as e:
-            logger.error(f"Error when creating data {name}: {e}")
-            raise DuplicateError(
-                f"A Data with name '{name}' already exists",
-                error_code="DUPLICATE",
-            ) from e
-
-    def get_by_id(self, name: str) -> Data:
-        """Retrieves a data entry by its unique identifier.
-
-        Args:
-            name: The unique identifier of the data entry to retrieve.
-
-        Returns:
-            Data: The Data instance matching the given ID.
-
-        Raises:
-            NotFoundError: If no data entry is found with the given name.
-
-        """
-        try:
-            return Data.get_by_id(name)
-        except DoesNotExist:
-            logger.warning(f"Data {name} not found")
-            raise NotFoundError(f"Data {name} not found", error_code="NOT_FOUND") from None
+    def get_by_id(self, name: str):
+        """Retrieves a data entry by its unique identifier."""
+        return self._data_repo.get(name)
 
     def to_list(self) -> list[DataDto]:
-        """Retrieves a list of all data entries in the system.
-
-        The data entries are ordered alphabetically by name (ascending).
-
-        Returns:
-            list[DataDto]: A list of DataDto objects representing
-                all data entries in the system.
-
-        """
-        query = Data.select()
-        query = query.order_by(Data.name.asc())
-
-        return [DataDto.from_entity(res) for res in query]
+        """Retrieves a list of all data entries in the system."""
+        data_entries = self._data_repo.list_all()
+        return [
+            DataDto(name=d.name, date=d.date, place=d.place, source=d.source) for d in data_entries
+        ]
 
     def update(self):
-        """Updates an existing data entry.
-
-        This method is currently not implemented and serves as a placeholder
-        for future functionality.
-
-        Returns:
-            None: This method is not yet implemented.
-
-        """
+        """Placeholder for future update functionality."""
         return
 
     def delete(self, name: str) -> bool:
-        """Deletes a data entry and removes all its relationships.
-
-        Args:
-            name: The unique identifier of the data entry to delete.
-
-        Returns:
-            bool: True if the data entry was successfully deleted.
-
-        Raises:
-            NotFoundError: If no data entry is found with the given name.
-
-        Note:
-            This method uses db.atomic() to ensure the operation is
-            atomic. If any part of the operation fails, the entire
-            transaction is rolled back.
-
-        """
-        data = self.get_by_id(name)
-
-        with db.atomic():
-            Model.delete().where(Model.data == data).execute()
-
-            data.delete_instance()
-
+        """Deletes a data entry and removes all its relationships."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        for m in models:
+            if m.data == name:
+                self._model_repo.remove(m.name)
+        self._data_repo.remove(name)
         logger.info(f"Data deleted: {name}")
         return True
 
     def get_models(self, name: str) -> list[ModelDto]:
-        """Retrieves all models associated with a specific data entry.
+        """Retrieves all models associated with a specific data entry."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        return [_model_to_dto(m) for m in models if m.data == name]
 
-        Args:
-            name: The unique identifier of the data entry.
 
-        Returns:
-            list[ModelDto]: A list of ModelDto objects representing all
-                models associated with the data entry.
+def _model_to_dto(model) -> ModelDto:
+    """Convert a domain Model entity to a ModelDto (basic info only)."""
+    from dtos import ArticleDto, DataDto, SituationDto
+    from infrastructure.database.repositories import (
+        SqliteArticleRepository,
+        SqliteDataRepository,
+        SqliteSituationRepository,
+    )
 
-        Raises:
-            NotFoundError: If no data entry is found with the given name.
+    article = SqliteArticleRepository().get(model.article)
+    situation = SqliteSituationRepository().get(model.situation)
+    data = None
+    if model.data:
+        data = SqliteDataRepository().get(model.data)
 
-        """
-        data = self.get_by_id(name)
-
-        query = Model.select().where(Model.data == data)
-
-        return [ModelDto.from_entity(res) for res in query]
+    return ModelDto(
+        name=model.name,
+        situation=SituationDto(name=situation.name, description=situation.description),
+        article=ArticleDto(name=article.name, author=article.author, date=article.date),
+        data=(
+            DataDto(
+                name=data.name,
+                date=data.date,
+                place=data.place,
+                source=data.source,
+            )
+            if data
+            else None
+        ),
+    )

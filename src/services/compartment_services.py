@@ -1,23 +1,32 @@
-import logging
+"""Service class for managing Compartment entities and their relationships.
 
-from peewee import DoesNotExist, IntegrityError
+All persistence is delegated to Peewee-backed repositories in the
+infrastructure layer; this service contains no ORM calls.
+"""
 
-from database import Compartment, Model, ModelCompartment, db
-from domain.errors import DuplicateError, NotFoundError
+from __future__ import annotations
+
 from dtos import CompartmentDto, ModelDto
+from infrastructure.database.repositories import (
+    SqliteCompartmentRepository,
+    SqliteModelCompartmentRepository,
+    SqliteModelRepository,
+)
 
-from .base_services import BaseServices
-
-logger = logging.getLogger(__name__)
+logger = __import__("logging").getLogger(__name__)
 
 
-class CompartmentService(BaseServices):
-    """Service class for managing Compartment entities and their relationships.
+class CompartmentService:
+    """Service class for managing Compartment entities."""
 
-    This service provides CRUD operations for Compartment entities as well as
-    methods for managing the relationships between compartments
-    and models through the ModelCompartment junction table.
-    """
+    def __init__(self) -> None:
+        self._compartment_repo = SqliteCompartmentRepository()
+        self._model_compartment_repo = SqliteModelCompartmentRepository()
+        self._model_repo = SqliteModelRepository()
+
+    # ------------------------------------------------------------------
+    # CRUD
+    # ------------------------------------------------------------------
 
     def create(self, name: str):
         """Creates a new compartment.
@@ -26,161 +35,89 @@ class CompartmentService(BaseServices):
             name: Unique identifier of the compartment (primary key).
 
         Returns:
-            Compartment: The created Compartment instance.
+            The created domain Compartment entity.
 
         Raises:
             DuplicateError: If a compartment with the same name already exists.
-
         """
-        try:
-            compartment = Compartment.create(name=name)
-            logger.info(f"Compartment created: {name}")
+        from domain.models.compartment import Compartment as DomainCompartment
 
-            return compartment
+        compartment = DomainCompartment(name=name)
+        return self._compartment_repo.add(compartment)
 
-        except IntegrityError as e:
-            logger.error(f"Error when creating compartment {name}: {e}")
-            raise DuplicateError(
-                f"A Compartment with name '{name}' already exists",
-                error_code="DUPLICATE",
-            ) from e
-
-    def get_by_id(self, name: str) -> Compartment:
-        """Retrieves a compartment by its unique identifier.
-
-        Args:
-            name: The unique identifier of the compartment to retrieve.
-
-        Returns:
-            Compartment: The Compartment instance matching the given ID.
-
-        Raises:
-            NotFoundError: If no compartment is found with the given name.
-
-        """
-        try:
-            return Compartment.get_by_id(name)
-        except DoesNotExist:
-            logger.warning(f"Compartment {name} not found")
-            raise NotFoundError(f"Compartment {name} not found", error_code="NOT_FOUND") from None
+    def get_by_id(self, name: str):
+        """Retrieves a compartment by its unique identifier."""
+        return self._compartment_repo.get(name)
 
     def to_list(self) -> list[CompartmentDto]:
-        """Retrieves a list of all compartments in the system.
-
-        The compartments are ordered alphabetically by name (ascending).
-
-        Returns:
-            list[CompartmentDto]: A list of CompartmentDto objects representing
-                all compartments in the system.
-
-        """
-        query = ModelCompartment.select()
-        query = query.order_by(ModelCompartment.compartment.asc())
-
-        return [CompartmentDto.from_entity(res) for res in query]
+        """Retrieves a list of all compartments in the system."""
+        compartments = self._compartment_repo.list_all()
+        return [CompartmentDto(name=c.name, expression="") for c in compartments]
 
     def update(self):
-        """Updates an existing compartment.
-
-        This method is currently not implemented and serves as a placeholder
-        for future functionality.
-
-        Returns:
-            None: This method is not yet implemented.
-
-        """
+        """Placeholder for future update functionality."""
         return
 
     def delete(self, name: str) -> bool:
-        """Deletes a compartment and removes all its relationships.
-
-        This method deletes the compartment with the given name and automatically
-        removes all associated entries from the ModelCompartment junction table
-        before deleting the compartment itself. The operation is performed
-        atomically using a database transaction.
-
-        Args:
-            name: The unique identifier of the compartment to delete.
-
-        Returns:
-            bool: True if the compartment was successfully deleted.
-
-        Raises:
-            NotFoundError: If no compartment is found with the given name.
-
-        Note:
-            This method uses db.atomic() to ensure the operation is
-            atomic. If any part of the operation fails, the entire
-            transaction is rolled back.
-
-        """
-        compartment = self.get_by_id(name)
-
-        with db.atomic():
-            # Delete all relationships first
-            ModelCompartment.delete().where(ModelCompartment.compartment == compartment).execute()
-
-            # Delete the compartment itself
-            compartment.delete_instance()
-
+        """Deletes a compartment and removes all its relationships."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        for m in models:
+            rels = self._model_compartment_repo.get_by_model(m.name)
+            for rel in rels:
+                if rel.compartment == name:
+                    self._model_compartment_repo.remove_relationship(m.name, name)
+        self._compartment_repo.remove(name)
         logger.info(f"Compartment deleted: {name}")
         return True
 
     def get_models(self, name: str) -> list[ModelDto]:
-        """Retrieves all models associated with a specific compartment.
-
-        Args:
-            name: The unique identifier of the compartment.
-
-        Returns:
-            list[ModelDto]: A list of ModelDto objects representing all
-                models associated with the compartment.
-
-        Raises:
-            NotFoundError: If no compartment is found with the given name.
-
-        """
-        compartment = self.get_by_id(name)
-
-        query = (
-            ModelCompartment.select(ModelCompartment, Model)
-            .join(Model)
-            .where(ModelCompartment.compartment == compartment)
-        )
-
-        return [ModelDto.from_entity(res.model) for res in query]
+        """Retrieves all models associated with a specific compartment."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        result = []
+        for m in models:
+            rels = self._model_compartment_repo.get_by_model(m.name)
+            if any(rel.compartment == name for rel in rels):
+                result.append(_model_to_dto(m))
+        return result
 
     def set_relation_to_model(self, modelName: str, compartmentName: str, expression: str):
-        """Creates a relationship between a model and a compartment.
+        """Creates a relationship between a model and a compartment."""
+        return self._model_compartment_repo.add_relationship(
+            model=modelName,
+            compartment=compartmentName,
+            expression=expression,
+        )
 
-        This method adds an entry to the ModelCompartment junction table,
-        establishing a relationship between the specified
-        model and compartment. The model and compartment must both exist.
 
-        Args:
-            modelName: The unique identifier of the model.
-            compartmentName: The unique identifier of the compartment.
+def _model_to_dto(model) -> ModelDto:
+    """Convert a domain Model entity to a ModelDto (basic info only)."""
+    from dtos import ArticleDto, DataDto, SituationDto
+    from infrastructure.database.repositories import (
+        SqliteArticleRepository,
+        SqliteDataRepository,
+        SqliteSituationRepository,
+    )
 
-        Returns:
-            ModelCompartment: The created ModelCompartment relationship instance.
+    article = SqliteArticleRepository().get(model.article)
+    situation = SqliteSituationRepository().get(model.situation)
+    data = None
+    if model.data:
+        data = SqliteDataRepository().get(model.data)
 
-        Raises:
-            DuplicateError: If the relationship cannot be created (e.g.,
-                duplicate relationship or one of the entities does not exist).
-
-        """
-        try:
-            model_compartment = ModelCompartment.create(
-                model=modelName, compartment=compartmentName, expression=expression
+    return ModelDto(
+        name=model.name,
+        situation=SituationDto(name=situation.name, description=situation.description),
+        article=ArticleDto(name=article.name, author=article.author, date=article.date),
+        data=(
+            DataDto(
+                name=data.name,
+                date=data.date,
+                place=data.place,
+                source=data.source,
             )
-            logger.info(f"Relation Model: {modelName} - Compartment: {compartmentName} created")
-
-            return model_compartment
-
-        except IntegrityError as e:
-            logger.error(
-                f"Error when creating relation Model: {modelName} - Compartment: {compartmentName}: {e}"
-            )
-            raise DuplicateError(
-                f"A relation Model: {modelName} - Compartment: {compartmentName} cannot be created"
-            ) from e
+            if data
+            else None
+        ),
+    )

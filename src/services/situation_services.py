@@ -1,23 +1,30 @@
-import logging
+"""Service class for managing Situation entities and their relationships.
 
-from peewee import DoesNotExist, IntegrityError
+All persistence is delegated to Peewee-backed repositories in the
+infrastructure layer; this service contains no ORM calls.
+"""
 
-from database import Model, Situation, db
-from domain.errors import DuplicateError, NotFoundError
+from __future__ import annotations
+
 from dtos import ModelDto, SituationDto
+from infrastructure.database.repositories import (
+    SqliteModelRepository,
+    SqliteSituationRepository,
+)
 
-from .base_services import BaseServices
-
-logger = logging.getLogger(__name__)
+logger = __import__("logging").getLogger(__name__)
 
 
-class SituationService(BaseServices):
-    """Service class for managing Situation entities and their relationships.
+class SituationService:
+    """Service class for managing Situation entities."""
 
-    This service provides CRUD operations for Situation entities as well as
-    methods for managing the relationships between situations
-    and models through the ModelSituation junction table.
-    """
+    def __init__(self) -> None:
+        self._situation_repo = SqliteSituationRepository()
+        self._model_repo = SqliteModelRepository()
+
+    # ------------------------------------------------------------------
+    # CRUD
+    # ------------------------------------------------------------------
 
     def create(self, name: str, description: str):
         """Creates a new situation.
@@ -27,115 +34,74 @@ class SituationService(BaseServices):
             description: Detailed description of the situation.
 
         Returns:
-            Situation: The created Situation instance.
+            The created domain Situation entity.
 
         Raises:
             DuplicateError: If a situation with the same name already exists.
-
         """
-        try:
-            situation = Situation.create(name=name, description=description)
-            logger.info(f"Situation created: {name}")
+        from domain.models.situation import Situation as DomainSituation
 
-            return situation
+        situation = DomainSituation(name=name, description=description)
+        return self._situation_repo.add(situation)
 
-        except IntegrityError as e:
-            logger.error(f"Error when creating situation {name}: {e}")
-            raise DuplicateError(
-                f"A Situation with name '{name}' already exists",
-                error_code="DUPLICATE",
-            ) from e
-
-    def get_by_id(self, name: str) -> Situation:
-        """Retrieves a situation by its unique identifier.
-
-        Args:
-            name: The unique identifier of the situation to retrieve.
-
-        Returns:
-            Situation: The Situation instance matching the given ID.
-
-        Raises:
-            NotFoundError: If no situation is found with the given name.
-
-        """
-        try:
-            return Situation.get_by_id(name)
-        except DoesNotExist:
-            logger.warning(f"Situation {name} not found")
-            raise NotFoundError(f"Situation {name} not found", error_code="NOT_FOUND") from None
+    def get_by_id(self, name: str):
+        """Retrieves a situation by its unique identifier."""
+        return self._situation_repo.get(name)
 
     def to_list(self) -> list[SituationDto]:
-        """Retrieves a list of all situations in the system.
-
-        The situations are ordered alphabetically by name (ascending).
-
-        Returns:
-            list[SituationDto]: A list of SituationDto objects representing
-                all situations in the system.
-
-        """
-        query = Situation.select()
-        query = query.order_by(Situation.name.asc())
-
-        return [SituationDto.from_entity(res) for res in query]
+        """Retrieves a list of all situations in the system."""
+        situations = self._situation_repo.list_all()
+        return [SituationDto(name=s.name, description=s.description) for s in situations]
 
     def update(self):
-        """Updates an existing situation.
-
-        This method is currently not implemented and serves as a placeholder
-        for future functionality.
-
-        Returns:
-            None: This method is not yet implemented.
-
-        """
+        """Placeholder for future update functionality."""
         return
 
     def delete(self, name: str) -> bool:
-        """Deletes a situation and removes all its relationships.
-
-        Args:
-            name: The unique identifier of the situation to delete.
-
-        Returns:
-            bool: True if the situation was successfully deleted.
-
-        Raises:
-            NotFoundError: If no situation is found with the given name.
-
-        Note:
-            This method uses db.atomic() to ensure the operation is
-            atomic. If any part of the operation fails, the entire
-            transaction is rolled back.
-
-        """
-        situation = self.get_by_id(name)
-
-        with db.atomic():
-            Model.delete().where(Model.situation == situation).execute()
-
-            situation.delete_instance()
-
+        """Deletes a situation and removes all its relationships."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        for m in models:
+            if m.situation == name:
+                self._model_repo.remove(m.name)
+        self._situation_repo.remove(name)
         logger.info(f"Situation deleted: {name}")
         return True
 
     def get_models(self, name: str) -> list[ModelDto]:
-        """Retrieves all models associated with a specific situation.
+        """Retrieves all models associated with a specific situation."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        return [_model_to_dto(m) for m in models if m.situation == name]
 
-        Args:
-            name: The unique identifier of the situation.
 
-        Returns:
-            list[ModelDto]: A list of ModelDto objects representing all
-                models associated with the situation.
+def _model_to_dto(model) -> ModelDto:
+    """Convert a domain Model entity to a ModelDto (basic info only)."""
+    from dtos import ArticleDto, DataDto, SituationDto
+    from infrastructure.database.repositories import (
+        SqliteArticleRepository,
+        SqliteDataRepository,
+        SqliteSituationRepository,
+    )
 
-        Raises:
-            NotFoundError: If no situation is found with the given name.
+    article = SqliteArticleRepository().get(model.article)
+    situation = SqliteSituationRepository().get(model.situation)
+    data = None
+    if model.data:
+        data = SqliteDataRepository().get(model.data)
 
-        """
-        situation = self.get_by_id(name)
-
-        query = Model.select().where(Model.situation == situation)
-
-        return [ModelDto.from_entity(res) for res in query]
+    return ModelDto(
+        name=model.name,
+        situation=SituationDto(name=situation.name, description=situation.description),
+        article=ArticleDto(name=article.name, author=article.author, date=article.date),
+        data=(
+            DataDto(
+                name=data.name,
+                date=data.date,
+                place=data.place,
+                source=data.source,
+            )
+            if data
+            else None
+        ),
+    )

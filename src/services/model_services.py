@@ -1,9 +1,15 @@
-import logging
+"""Service class for managing Model entities and their relationships.
 
-from peewee import JOIN, DoesNotExist, IntegrityError, fn
+This service provides CRUD operations for Model entities as well as
+methods for retrieving all related entities associated with a model:
+compartments, parameters (with metadata), article, situation, and data.
 
-from database import Compartment, Model, ModelCompartment, ModelParam, Param, db
-from domain.errors import DuplicateError, NotFoundError
+All persistence is delegated to Peewee-backed repositories in the
+infrastructure layer; this service contains no ORM calls.
+"""
+
+from __future__ import annotations
+
 from dtos import (
     ArticleDto,
     CompartmentDto,
@@ -14,77 +20,78 @@ from dtos import (
     ParamInfoDto,
     SituationDto,
 )
+from infrastructure.database.repositories import (
+    SqliteArticleRepository,
+    SqliteCompartmentRepository,
+    SqliteDataRepository,
+    SqliteModelCompartmentRepository,
+    SqliteModelParamRepository,
+    SqliteModelRepository,
+    SqliteParamRepository,
+    SqliteSituationRepository,
+)
 
-from .base_services import BaseServices
-
-logger = logging.getLogger(__name__)
+logger = __import__("logging").getLogger(__name__)
 
 
-class ModelService(BaseServices):
-    """Service class for managing Model entities and their relationships.
+class ModelService:
+    """Service class for managing Model entities and their relationships."""
 
-    This service provides CRUD operations for Model entities as well as
-    methods for retrieving all related entities associated with a model:
-    compartments, parameters (with metadata), article, situation, and data.
-    """
+    def __init__(self) -> None:
+        self._model_repo = SqliteModelRepository()
+        self._article_repo = SqliteArticleRepository()
+        self._situation_repo = SqliteSituationRepository()
+        self._data_repo = SqliteDataRepository()
+        self._param_repo = SqliteParamRepository()
+        self._compartment_repo = SqliteCompartmentRepository()
+        self._model_compartment_repo = SqliteModelCompartmentRepository()
+        self._model_param_repo = SqliteModelParamRepository()
 
-    def create(self, name: str, situation: str, article: str, data: str | None) -> Model:
+    # ------------------------------------------------------------------
+    # CRUD
+    # ------------------------------------------------------------------
+
+    def create(self, name: str, situation: str, article: str, data: str | None):
         """Creates a new model.
 
         Args:
             name: Unique identifier of the model (primary key).
+            situation: Name of the associated situation.
+            article: Name of the associated article.
+            data: Optional name of the associated data entry.
 
         Returns:
-            Model: The created Model instance.
+            The created domain Model entity.
 
         Raises:
             DuplicateError: If a model with the same name already exists.
-
         """
-        try:
-            model = Model.create(name=name, situation=situation, article=article, data=data)
-            logger.info(f"Model created: {name}")
+        from domain.models.model import Model as DomainModel
 
-            return model
+        model = DomainModel(
+            name=name,
+            situation=situation,
+            article=article,
+            data=data,
+        )
+        return self._model_repo.add(model)
 
-        except IntegrityError as e:
-            logger.error(f"Error when creating model {name}: {e}")
-            raise DuplicateError(
-                f"A model with name '{name}' already exists",
-                error_code="DUPLICATE",
-            ) from e
-
-    def get_by_id(self, name: str) -> Model:
+    def get_by_id(self, name: str):
         """Retrieves a model by its unique identifier.
 
         Args:
             name: The unique identifier of the model to retrieve.
 
         Returns:
-            Model: The Model instance matching the given ID.
+            The domain Model entity matching the given ID.
 
         Raises:
             NotFoundError: If no model is found with the given name.
-
         """
-        try:
-            return Model.get_by_id(name)
-        except DoesNotExist:
-            logger.warning(f"Model {name} not found")
-            raise NotFoundError(f"Model {name} not found", error_code="NOT_FOUND") from None
+        return self._model_repo.get(name)
 
-    def to_list(self, filters: FiltersDto | None = None) -> list[ModelDto]:
+    def to_list(self, filters: FiltersDto | None = None):
         """Retrieves a list of models with optional filtering.
-
-        The filters parameter allows filtering by:
-            - Model name (partial match)
-            - Associated parameter name (partial match)
-            - Associated compartment name (partial match)
-            - Associated situation name (partial match)
-            - Associated article name (partial match)
-            - All parameters linear (boolean)
-
-        Models are ordered alphabetically by name (ascending).
 
         Args:
             filters: Optional FiltersDto containing filter criteria.
@@ -92,74 +99,16 @@ class ModelService(BaseServices):
         Returns:
             list[ModelDto]: A list of ModelDto objects representing
                 the filtered models.
-
-        Note:
-            For filters that involve related entities (parameter, compartment,
-            situation, article), subqueries are used to efficiently filter
-            the results without joining all tables at once.
-
         """
-        query = Model.select()
-
-        if filters:
-            if filters.name_contains:
-                query = query.where(Model.name.contains(filters.name_contains))
-
-            if filters.parameter_contains:
-                subquery = (
-                    ModelParam.select(ModelParam.model)
-                    .join(Param, JOIN.LEFT_OUTER)
-                    .where(Param.name.contains(filters.parameter_contains))
-                )
-                query = query.where(Model.name.in_(subquery))
-
-            if filters.compartment_contains:
-                subquery = (
-                    ModelCompartment.select(ModelCompartment.model)
-                    .join(Compartment, JOIN.LEFT_OUTER)
-                    .where(Compartment.name.contains(filters.compartment_contains))
-                )
-                query = query.where(Model.name.in_(subquery))
-
-            if filters.situation_contains:
-                query = query.where(Model.situation.contains(filters.situation_contains))
-
-            if filters.article_contains:
-                query = query.where(Model.article.contains(filters.article_contains))
-
-            if filters.all_linear:
-                query = query.where(
-                    ~fn.EXISTS(
-                        ModelParam.select().where(
-                            (ModelParam.model == Model.name) & (~ModelParam.linear)
-                        )
-                    )
-                )
-
-        query = query.order_by(Model.name.asc())
-
-        return [ModelDto.from_entity(res) for res in query]
+        models = self._model_repo.find_filtered(filters)
+        return [self._model_to_dto(m) for m in models]
 
     def update(self):
-        """Updates an existing model.
-
-        This method is currently not implemented and serves as a placeholder
-        for future functionality.
-
-        Returns:
-            None: This method is not yet implemented.
-
-        """
+        """Placeholder for future update functionality."""
         return
 
     def delete(self, name: str) -> bool:
         """Deletes a model and removes all its relationships.
-
-        This method deletes the model with the given name and automatically
-        removes all associated entries from all junction tables
-        (ModelCompartment, ModelParam, ModelArticle, ModelSituation,
-        ModelData) before deleting the model itself. The operation is
-        performed atomically using a database transaction.
 
         Args:
             name: The unique identifier of the model to delete.
@@ -169,154 +118,133 @@ class ModelService(BaseServices):
 
         Raises:
             NotFoundError: If no model is found with the given name.
-
-        Note:
-            This method uses db.atomic() to ensure the operation is
-            atomic. If any part of the operation fails, the entire
-            transaction is rolled back.
-
         """
-        model = self.get_by_id(name)
-
-        with db.atomic():
-            ModelCompartment.delete().where(ModelCompartment.model == model).execute()
-            ModelParam.delete().where(ModelParam.model == model).execute()
-
-            model.delete_instance()
-
+        self._model_compartment_repo.remove(name)
+        self._model_param_repo.remove(name)
+        self._model_repo.remove(name)
         logger.info(f"Model deleted: {name}")
         return True
 
+    # ------------------------------------------------------------------
+    # Related-entity retrieval
+    # ------------------------------------------------------------------
+
     def get_compartments(self, name: str) -> list[CompartmentDto]:
-        """Retrieves all compartments associated with a model.
-
-        Args:
-            name: The unique identifier of the model.
-
-        Returns:
-            list[CompartmentDto]: A list of CompartmentDto objects
-                representing all compartments associated with the model.
-
-        Raises:
-            NotFoundError: If no model is found with the given name.
-
-        """
-        model = self.get_by_id(name)
-
-        query = (
-            ModelCompartment.select(ModelCompartment, Compartment)
-            .join(Compartment)
-            .where(ModelCompartment.model == model)
-        )
-
-        return [CompartmentDto.from_entity(res) for res in query]
+        """Retrieves all compartments associated with a model."""
+        self.get_by_id(name)  # raise NotFoundError if model missing
+        relationships = self._model_compartment_repo.get_by_model(name)
+        return [
+            CompartmentDto(name=rel.compartment, expression=rel.expression) for rel in relationships
+        ]
 
     def get_params(self, name: str) -> list[ParamInfoDto]:
-        """Retrieves all parameters associated with a model with their metadata.
-
-        Returns parameter information including the parameter name, linearity,
-        symbol, and meaning as stored in the ModelParam junction table.
-
-        Args:
-            name: The unique identifier of the model.
-
-        Returns:
-            list[ParamInfoDto]: A list of ParamInfoDto objects representing
-                all parameters associated with the model, including metadata.
-
-        Raises:
-            NotFoundError: If no model is found with the given name.
-
-        """
-        model = self.get_by_id(name)
-
-        query = ModelParam.select(ModelParam, Param).join(Param).where(ModelParam.model == model)
-
-        return [ParamInfoDto.from_entity(res) for res in query]
+        """Retrieves all parameters associated with a model with metadata."""
+        self.get_by_id(name)  # raise NotFoundError if model missing
+        relationships = self._model_param_repo.get_by_model(name)
+        return [
+            ParamInfoDto(
+                name=rel.param,
+                linear=rel.linear,
+                symbol=rel.symbol,
+                meaning=rel.meaning,
+                min_value=rel.min_value,
+                max_value=rel.max_value,
+            )
+            for rel in relationships
+        ]
 
     def get_article(self, name: str) -> ArticleDto:
-        """Retrieves the article associated with a model.
-
-        Args:
-            name: The unique identifier of the model.
-
-        Returns:
-            ArticleDto: The ArticleDto representing the associated
-                article.
-
-        Raises:
-            NotFoundError: If no model is found with the given name.
-
-        """
+        """Retrieves the article associated with a model."""
         model = self.get_by_id(name)
-
-        return ArticleDto.from_entity(model.article)
+        article = self._article_repo.get(model.article)
+        return ArticleDto(name=article.name, author=article.author, date=article.date)
 
     def get_situation(self, name: str) -> SituationDto:
-        """Retrieves the situation associated with a model.
-
-        Args:
-            name: The unique identifier of the model.
-
-        Returns:
-            SituationDto: The SituationDto representing the associated
-                situation.
-
-        Raises:
-            NotFoundError: If no model is found with the given name.
-
-        """
+        """Retrieves the situation associated with a model."""
         model = self.get_by_id(name)
-
-        return SituationDto.from_entity(model.situation)
+        situation = self._situation_repo.get(model.situation)
+        return SituationDto(name=situation.name, description=situation.description)
 
     def get_data(self, name: str) -> DataDto | None:
-        """Retrieves the data entry associated with a model.
-
-        Since a model can have multiple data entries through the many-to-many
-        relationship, this method returns the first one found (if any).
-
-        Args:
-            name: The unique identifier of the model.
-
-        Returns:
-            DataDto | None: The DataDto representing the associated data
-                entry or None if there is no associated data
-
-        Raises:
-            NotFoundError: If no model is found with the given name.
-
-        """
+        """Retrieves the data entry associated with a model."""
         model = self.get_by_id(name)
-
-        if model.data:
-            return DataDto.from_entity(model.data)
-        return None
+        if model.data is None:
+            return None
+        data = self._data_repo.get(model.data)
+        return DataDto(name=data.name, date=data.date, place=data.place, source=data.source)
 
     def get_all(self, name: str) -> ModelInfoDto:
-        """Retrieves complete information about a model.
-
-        This method aggregates all related data (compartments, parameters,
-        article, situation, data) into a single ModelInfoDto object.
-
-        Args:
-            name: The unique identifier of the model.
-
-        Returns:
-            ModelInfoDto: A DTO containing all model data and its
-                associated relationships.
-
-        Raises:
-            NotFoundError: If no model is found with the given name.
-
-        """
-        model = self.get_by_id(name)
-
+        """Retrieves complete information about a model."""
+        model_info = self._model_repo.get_full(name)
         return ModelInfoDto(
+            name=model_info.name,
+            compartments=[
+                CompartmentDto(name=c.compartment, expression=c.expression)
+                for c in model_info.compartments
+            ],
+            params=[
+                ParamInfoDto(
+                    name=p.param,
+                    linear=p.linear,
+                    symbol=p.symbol,
+                    meaning=p.meaning,
+                    min_value=p.min_value,
+                    max_value=p.max_value,
+                )
+                for p in model_info.params
+            ],
+            situation=SituationDto(
+                name=model_info.situation.name,
+                description=model_info.situation.description,
+            ),
+            article=ArticleDto(
+                name=model_info.article.name,
+                author=model_info.article.author,
+                date=model_info.article.date,
+            ),
+            data=(
+                DataDto(
+                    name=model_info.data.name,
+                    date=model_info.data.date,
+                    place=model_info.data.place,
+                    source=model_info.data.source,
+                )
+                if model_info.data
+                else None
+            ),
+        )
+
+    # ------------------------------------------------------------------
+    # Helpers
+    # ------------------------------------------------------------------
+
+    @staticmethod
+    def _model_to_dto(model) -> ModelDto:
+        """Convert a domain Model entity to a ModelDto (basic info only)."""
+        from infrastructure.database.repositories import (
+            SqliteArticleRepository,
+            SqliteDataRepository,
+            SqliteSituationRepository,
+        )
+
+        article = SqliteArticleRepository().get(model.article)
+        situation = SqliteSituationRepository().get(model.situation)
+        data = None
+        if model.data:
+            data = SqliteDataRepository().get(model.data)
+
+        return ModelDto(
             name=model.name,
-            compartments=self.get_compartments(name),
-            params=self.get_params(name),
-            situation=self.get_situation(name),
-            article=self.get_article(name),
-            data=self.get_data(name),
+            situation=SituationDto(name=situation.name, description=situation.description),
+            article=ArticleDto(name=article.name, author=article.author, date=article.date),
+            data=(
+                DataDto(
+                    name=data.name,
+                    date=data.date,
+                    place=data.place,
+                    source=data.source,
+                )
+                if data
+                else None
+            ),
         )
