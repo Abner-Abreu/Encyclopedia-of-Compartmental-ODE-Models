@@ -1,7 +1,20 @@
+"""Orchestrates the creation of complete models with all related entities.
+
+This service acts as a facade that coordinates multiple specialized
+services to create a complete model with all its associated data
+in a single operation.
+
+All persistence is delegated to repositories; this handler contains
+no direct Peewee table calls (those live in the infrastructure layer).
+Transaction management via ``db.atomic()`` is retained here temporarily
+and will be replaced by the Unit of Work in Phase 6.
+"""
+
 import logging
 from typing import TYPE_CHECKING
 
 from database import db
+from domain.errors import DuplicateError, NotFoundError
 
 if TYPE_CHECKING:
     from dtos import FiltersDto, ModelInfoDto
@@ -117,7 +130,7 @@ class ServiceHandler:
         """Creates a complete model with all its associated entities.
 
         This method orchestrates the creation of a model and all its
-        related entities in the correct order. It follows these steps: \n
+        related entities in the correct order. It follows these steps:
             1. Validates all input data using ValidationService
             2. Creates or retrieves the article and links it to the model
             3. Creates or retrieves the situation and links it to the model
@@ -126,8 +139,9 @@ class ServiceHandler:
             6. Creates or retrieves all compartments and links them
             7. Creates or retrieves all parameters and links them
 
-        The method uses try/except blocks for each entity to implement
-        a "get or create" pattern.
+        The method uses a "get or create" pattern for each related entity,
+        catching :class:`~domain.errors.NotFoundError` when an entity
+        does not yet exist and creating it in that case.
 
         Args:
             model_info: The ModelInfoDto containing all model data
@@ -148,30 +162,30 @@ class ServiceHandler:
             return False
 
         with db.atomic():
-            # Article
+            # Article (get or create)
             try:
                 self.article.get_by_id(model_info.article.name)
-            except Exception:
+            except NotFoundError:
                 self.article.create(
                     name=model_info.article.name,
                     author=model_info.article.author,
                     date=model_info.article.date,
                 )
 
-            # Situation
+            # Situation (get or create)
             try:
                 self.situation.get_by_id(model_info.situation.name)
-            except Exception:
+            except NotFoundError:
                 self.situation.create(
                     name=model_info.situation.name,
                     description=model_info.situation.description,
                 )
 
-            # Data (optional)
+            # Data (optional, get or create)
             if model_info.data:
                 try:
                     self.data.get_by_id(model_info.data.name)
-                except Exception:
+                except NotFoundError:
                     self.data.create(
                         name=model_info.data.name,
                         place=model_info.data.place,
@@ -187,7 +201,7 @@ class ServiceHandler:
                     article=model_info.article.name,
                     data=model_info.data.name if model_info.data else None,
                 )
-            except Exception:
+            except DuplicateError:
                 logger.error(f"Model {model_info.name} already exists")
                 return False
 
@@ -195,7 +209,7 @@ class ServiceHandler:
             for comp in model_info.compartments:
                 try:
                     self.compartment.get_by_id(comp.name)
-                except Exception:
+                except NotFoundError:
                     self.compartment.create(name=comp.name)
 
                 self.compartment.set_relation_to_model(
@@ -208,7 +222,7 @@ class ServiceHandler:
             for par in model_info.params:
                 try:
                     self.param.get_by_id(par.name)
-                except Exception:
+                except NotFoundError:
                     self.param.create(name=par.name)
 
                 self.param.set_relation_to_model(

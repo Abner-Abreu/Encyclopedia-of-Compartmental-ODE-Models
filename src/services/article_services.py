@@ -1,23 +1,30 @@
-import logging
+"""Service class for managing Article entities and their relationships.
 
-from peewee import DoesNotExist, IntegrityError
+All persistence is delegated to Peewee-backed repositories in the
+infrastructure layer; this service contains no ORM calls.
+"""
 
-from database import Article, Model, db
-from domain.errors import DuplicateError, NotFoundError
+from __future__ import annotations
+
 from dtos import ArticleDto, ModelDto
+from infrastructure.database.repositories import (
+    SqliteArticleRepository,
+    SqliteModelRepository,
+)
 
-from .base_services import BaseServices
-
-logger = logging.getLogger(__name__)
+logger = __import__("logging").getLogger(__name__)
 
 
-class ArticleService(BaseServices):
-    """Service class for managing Article entities and their relationships.
+class ArticleService:
+    """Service class for managing Article entities."""
 
-    This service provides CRUD operations for Article entities as well as
-    methods for managing the relationships between articles
-    and models through the ModelArticle junction table.
-    """
+    def __init__(self) -> None:
+        self._article_repo = SqliteArticleRepository()
+        self._model_repo = SqliteModelRepository()
+
+    # ------------------------------------------------------------------
+    # CRUD
+    # ------------------------------------------------------------------
 
     def create(self, name: str, author: str, date):
         """Creates a new article.
@@ -28,121 +35,79 @@ class ArticleService(BaseServices):
             date: Publication date of the article.
 
         Returns:
-            Article: The created Article instance.
+            The created domain Article entity.
 
         Raises:
             DuplicateError: If an article with the same name already exists.
-
         """
-        try:
-            article = Article.create(name=name, author=author, date=date)
-            logger.info(f"Article created: {name}")
-            return article
+        from domain.models.article import Article as DomainArticle
 
-        except IntegrityError as e:
-            logger.error(f"Error when creating article {name}: {e}")
-            raise DuplicateError(
-                f"An Article with name '{name}' already exists",
-                error_code="DUPLICATE",
-            ) from e
+        article = DomainArticle(name=name, author=author, date=date)
+        return self._article_repo.add(article)
 
-    def get_by_id(self, name: str) -> Article:
-        """Retrieves an article by its unique identifier.
-
-        Args:
-            name: The unique identifier of the article to retrieve.
-
-        Returns:
-            Article: The Article instance matching the given ID.
-
-        Raises:
-            NotFoundError: If no article is found with the given name.
-
-        """
-        try:
-            return Article.get_by_id(name)
-        except DoesNotExist:
-            logger.warning(f"Article {name} not found")
-            raise NotFoundError(f"Article {name} not found", error_code="NOT_FOUND") from None
+    def get_by_id(self, name: str):
+        """Retrieves an article by its unique identifier."""
+        return self._article_repo.get(name)
 
     def to_list(self) -> list[ArticleDto]:
-        """Retrieves a list of all articles in the system.
-
-        The articles are ordered alphabetically by name (ascending).
-
-        Returns:
-            list[ArticleDto]: A list of ArticleDto objects representing
-                all articles in the system.
-
-        """
-        query = Article.select()
-        query = query.order_by(Article.name.asc())
-
-        return [ArticleDto.from_entity(res) for res in query]
+        """Retrieves a list of all articles in the system."""
+        articles = self._article_repo.list_all()
+        return [ArticleDto(name=a.name, author=a.author, date=a.date) for a in articles]
 
     def update(self):
-        """Updates an existing article.
-
-        This method is currently not implemented and serves as a placeholder
-        for future functionality.
-
-        Returns:
-            None: This method is not yet implemented.
-
-        """
+        """Placeholder for future update functionality."""
         return
 
     def delete(self, name: str) -> bool:
-        """Deletes an article and removes all its relationships.
-
-        This method deletes the article with the given name and automatically
-        removes all associated entries from the ModelArticle junction table
-        before deleting the article itself. The operation is performed
-        atomically using a database transaction.
-
-        Args:
-            name: The unique identifier of the article to delete.
-
-        Returns:
-            bool: True if the article was successfully deleted.
-
-        Raises:
-            NotFoundError: If no article is found with the given name.
-
-        Note:
-            This method uses db.atomic() to ensure the operation is
-            atomic. If any part of the operation fails, the entire
-            transaction is rolled back.
-
-        """
-        article = self.get_by_id(name)
-
-        with db.atomic():
-            # Delete all relationships first
-            Model.delete().where(Model.article == article).execute()
-
-            # Delete the article itself
-            article.delete_instance()
-
+        """Deletes an article and removes all its relationships."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        # Cascade-delete models that reference this article
+        models = self._model_repo.find_filtered(None)
+        for m in models:
+            if m.article == name:
+                self._model_repo.remove(m.name)
+        self._article_repo.remove(name)
         logger.info(f"Article deleted: {name}")
         return True
 
+    # ------------------------------------------------------------------
+    # Related-entity retrieval
+    # ------------------------------------------------------------------
+
     def get_models(self, name: str) -> list[ModelDto]:
-        """Retrieves all models associated with a specific article.
+        """Retrieves all models associated with a specific article."""
+        self.get_by_id(name)  # raise NotFoundError if missing
+        models = self._model_repo.find_filtered(None)
+        return [_model_to_dto(m) for m in models if m.article == name]
 
-        Args:
-            name: The unique identifier of the article.
 
-        Returns:
-            list[ModelDto]: A list of ModelDto objects representing all
-                models associated with the article.
+def _model_to_dto(model) -> ModelDto:
+    """Convert a domain Model entity to a ModelDto (basic info only)."""
+    from dtos import ArticleDto, DataDto, SituationDto
+    from infrastructure.database.repositories import (
+        SqliteArticleRepository,
+        SqliteDataRepository,
+        SqliteSituationRepository,
+    )
 
-        Raises:
-            NotFoundError: If no article is found with the given name.
+    article = SqliteArticleRepository().get(model.article)
+    situation = SqliteSituationRepository().get(model.situation)
+    data = None
+    if model.data:
+        data = SqliteDataRepository().get(model.data)
 
-        """
-        article = self.get_by_id(name)
-
-        query = Model.select().where(Model.article == article)
-
-        return [ModelDto.from_entity(res) for res in query]
+    return ModelDto(
+        name=model.name,
+        situation=SituationDto(name=situation.name, description=situation.description),
+        article=ArticleDto(name=article.name, author=article.author, date=article.date),
+        data=(
+            DataDto(
+                name=data.name,
+                date=data.date,
+                place=data.place,
+                source=data.source,
+            )
+            if data
+            else None
+        ),
+    )
