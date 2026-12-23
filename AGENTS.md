@@ -77,7 +77,7 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 
 - Branch: `feature/<name>` or `bugfix/<name>` from `develop`; `hotfix/<v>` from `main`.
 - Title: `[<module>] <short description>`.
-- Before opening PR: pytest and pip-audit green.
+- Before opening PR: pytest and `pip-audit -r requirements.txt` green (audit only project dependencies, not the full environment).
 - Data schema: docs/data-models.md.
 
 ## Spec-Driven Development
