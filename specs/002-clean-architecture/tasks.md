@@ -12,12 +12,12 @@
 
 ## Phase 1: Domain Errors + Naming Hygiene
 
-- [ ] 1.1 Create `src/domain/errors.py`: `NotFoundError`, `DuplicateError`, `ValidationError` (with error codes)
-- [ ] 1.2 Replace all `raise ValueError("not found")` → `raise NotFoundError(...)` across services
-- [ ] 1.3 Replace `IntegrityError` wrapping → `raise DuplicateError(...)` in create methods
-- [ ] 1.4 Rename: `IsValidName → is_valid_name`, `IsValidModelInfo → is_valid_model_info`, `IsValidDate → is_valid_date`; `clc → cls`, `modelCompartment → model_compartment`, `all_lineal → all_linear`
-- [ ] 1.5 Change validation from `bool` + logging → returns `list[ValidationError]`
-- [ ] 1.6 Update all tests affected by exception/error changes
+- [x] 1.1 Create `src/domain/errors.py`: `NotFoundError`, `DuplicateError`, `ValidationError` (with error codes)
+- [x] 1.2 Replace all `raise ValueError("not found")` → `raise NotFoundError(...)` across services
+- [x] 1.3 Replace `IntegrityError` wrapping → `raise DuplicateError(...)` in create methods
+- [x] 1.4 Rename: `IsValidName → is_valid_name`, `IsValidModelInfo → is_valid_model_info`, `IsValidDate → is_valid_date`; `clc → cls`, `modelCompartment → model_compartment`, `all_lineal → all_linear`
+- [x] 1.5 Change validation from `bool` + logging → returns `list[ValidationError]`
+- [x] 1.6 Update all tests affected by exception/error changes
 
 **DoD:** Tests updated, green; `ruff` clean; `pytest` 197 passed; no Peewee imports in `domain/`
 
