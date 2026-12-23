@@ -55,13 +55,13 @@
 
 ## Phase 5: Peewee Repository Implementations
 
-- [ ] 5.1 Create `src/infrastructure/database/repositories/base.py`: `SqliteRepository[T]` implementing `Repository[T]`
-- [ ] 5.2 Implement `SqliteModelRepository` — move all query/filter logic (`to_list` filters, `get_all` assembly) from `ModelService`
-- [ ] 5.3 Implement `SqliteArticleRepository`, `SqliteParamRepository`, `SqliteCompartmentRepository`, `SqliteSituationRepository`, `SqliteDataRepository`
-- [ ] 5.4 Implement `SqliteModelCompartmentRepository`, `SqliteModelParamRepository` (junction tables)
-- [ ] 5.5 Move query/filter logic (`to_list` filters, `get_all` assembly) out of services into repositories
-- [ ] 5.5 Delete ORM calls from services; services become thin delegation or deleted
-- [ ] 5.6 Verify no ORM usage outside `infrastructure/` (`grep -r "peewee\|Model\.select\|Model\.get_by_id" src/ --include="*.py" | grep -v infrastructure | grep -v test`)
+- [x] 5.1 Create `src/infrastructure/database/repositories/base.py`: `SqliteRepository[T]` implementing `Repository[T]`
+- [x] 5.2 Implement `SqliteModelRepository` — move all query/filter logic (`to_list` filters, `get_all` assembly) from `ModelService`
+- [x] 5.3 Implement `SqliteArticleRepository`, `SqliteParamRepository`, `SqliteCompartmentRepository`, `SqliteSituationRepository`, `SqliteDataRepository`
+- [x] 5.4 Implement `SqliteModelCompartmentRepository`, `SqliteModelParamRepository` (junction tables)
+- [x] 5.5 Move query/filter logic (`to_list` filters, `get_all` assembly) out of services into repositories
+- [x] 5.5 Delete ORM calls from services; services become thin delegation or deleted
+- [x] 5.6 Verify no ORM usage outside `infrastructure/` (`grep -r "peewee\|Model\.select\|Model\.get_by_id" src/ --include="*.py" | grep -v infrastructure | grep -v test`)
 
 **DoD:** All ORM usage greppable to `infrastructure/` only; all tests green; `ruff` clean
 
