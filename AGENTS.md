@@ -70,6 +70,8 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - Do not add new dependencies without justifying it in the PR.
 - Do not commit directly to main or develop.
 - Do not modify files in specs/.
+- Do not modify `pyproject.toml` to make ruff pass.
+- Do not add `# noqa` tags to silence ruff issues.
 
 ## PR Instructions
 
