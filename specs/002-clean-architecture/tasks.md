@@ -43,11 +43,11 @@
 
 ## Phase 4: ORM Move Out of Domain Reach
 
-- [ ] 4.1 Move Peewee table classes from `src/database/*.py` → `src/infrastructure/database/tables.py`
-- [ ] 4.2 Create `src/infrastructure/database/config.py`: `create_database(path) → Database` factory; kill import-time `mkdir`/singleton
-- [ ] 4.3 Keep `src/database/__init__.py` as thin re-export shim (temporary) for gradual migration
-- [ ] 4.4 Add test: `assert "peewee" not in sys.modules["domain"]` (enforce no Peewee in domain)
-- [ ] 4.5 Update all imports in services to use shim temporarily
+- [x] 4.1 Move Peewee table classes from `src/database/*.py` → `src/infrastructure/database/tables.py`
+- [x] 4.2 Create `src/infrastructure/database/config.py`: `create_database(path) → Database` factory; kill import-time `mkdir`/singleton
+- [x] 4.3 Keep `src/database/__init__.py` as thin re-export shim (temporary) for gradual migration
+- [x] 4.4 Add test: `assert "peewee" not in sys.modules["domain"]` (enforce no Peewee in domain)
+- [x] 4.5 Update all imports in services to use shim temporarily
 
 **DoD:** `domain/` imports no Peewee (enforced by test); all tests green; `ruff` clean
 
