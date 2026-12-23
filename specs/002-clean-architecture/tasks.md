@@ -25,9 +25,9 @@
 
 ## Phase 2: Repository Protocols
 
-- [ ] 2.1 Create `src/domain/repositories/base.py`: `Repository[T]` protocol (`add`, `get`, `list_all`, `remove`, `exists`)
-- [ ] 2.2 Create `src/domain/repositories/model_repository.py`: `ModelRepository` extending base + `find_filtered`, `get_full`
-- [ ] 2.3 Create analogous repository protocols for Article, Param, Compartment, Situation, Data, ModelCompartment, ModelParam
+- [x] 2.1 Create `src/domain/repositories/base.py`: `Repository[T]` protocol (`add`, `get`, `list_all`, `remove`, `exists`)
+- [x] 2.2 Create `src/domain/repositories/model_repository.py`: `ModelRepository` extending base + `find_filtered`, `get_full`
+- [x] 2.3 Create analogous repository protocols for Article, Param, Compartment, Situation, Data, ModelCompartment, ModelParam
 
 **DoD:** All repository protocols defined in `domain/`; `domain/` imports no Peewee; `ruff` clean
 
@@ -35,7 +35,7 @@
 
 ## Phase 3: Domain Entities
 
-- [ ] 3.1 Create `src/domain/models/` with pure frozen dataclass entities for all domain concepts (Model, Article, Param, Compartment, Situation, Data, ModelCompartment, ModelParam)
+- [x] 3.1 Create `src/domain/models/` with pure frozen dataclass entities for all domain concepts (Model, Article, Param, Compartment, Situation, Data, ModelCompartment, ModelParam)
 
 **DoD:** `domain/models/` contains pure frozen dataclasses; `domain/` imports no Peewee; `ruff` clean; `pytest` green
 
