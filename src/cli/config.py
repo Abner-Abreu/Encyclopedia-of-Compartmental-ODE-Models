@@ -4,16 +4,12 @@ Reads configuration from a TOML file and environment variables,
 with sensible defaults for database path and output format.
 """
 
+import tomllib
 from dataclasses import dataclass
-
-try:
-    import tomllib  # Python 3.11+
-except ImportError:  # pragma: no cover
-    import tomli as tomllib  # type: ignore
 
 from platformdirs import user_config_path, user_documents_path
 
-from database.database_config import init_db
+from database import init_db
 
 APP_NAME = "Encyclopedia Of Compartmental ODE Models"
 DEFAULT_DB_FILENAME = "encyclopedia.db"
