@@ -16,14 +16,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
-
-
 def import_from_file(filepath: str) -> bool:
     """Imports data from JSON file."""
-    uow = _build_uow()
+    uow = SqliteUnitOfWork(db)
     importer = ImportModelsUseCase(uow)
 
     path = Path(filepath)
