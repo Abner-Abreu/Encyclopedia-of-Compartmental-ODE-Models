@@ -9,6 +9,10 @@ from typing import Any
 
 import click
 
+from application.use_cases.create_model import CreateModelUseCase
+from database import db
+from domain.errors import DuplicateError
+from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, ServiceError, ValidationError
 from src.dtos import (
     ArticleDto,
@@ -18,7 +22,6 @@ from src.dtos import (
     ParamInfoDto,
     SituationDto,
 )
-from src.services import ServiceHandler
 
 
 def _parse_date(value: str) -> date:
@@ -32,7 +35,6 @@ def _parse_date(value: str) -> date:
 
     Raises:
         ValidationError: If the string is not a valid ISO date.
-
     """
     try:
         return date.fromisoformat(value.strip())
@@ -42,6 +44,11 @@ def _parse_date(value: str) -> date:
             error_code="INVALID_DATE",
             verbose_detail=str(exc),
         ) from exc
+
+
+def _build_uow() -> SqliteUnitOfWork:
+    """Build a Unit of Work bound to the shared application database."""
+    return SqliteUnitOfWork(db)
 
 
 @click.command("add")
@@ -70,7 +77,8 @@ def add_cmd(obj: Any, json_input: str | None, dry_run: bool, confirm_auto: bool)
     from src.cli.renderers.human import render_add_success
     from src.cli.renderers.json import render_json_success
 
-    service = ServiceHandler()
+    uow = _build_uow()
+    create_model = CreateModelUseCase(uow)
 
     if json_input:
         # Non-interactive mode for AI agents
@@ -105,7 +113,12 @@ def add_cmd(obj: Any, json_input: str | None, dry_run: bool, confirm_auto: bool)
         return
 
     try:
-        success = service.create_complete(model_info)
+        success = create_model.execute(model_info)
+    except DuplicateError as exc:
+        raise CLIError(
+            f"Model '{model_info.name}' already exists.",
+            error_code="MODEL_EXISTS",
+        ) from exc
     except Exception as exc:
         raise ServiceError(
             f"Failed to create model: {exc}",
@@ -138,7 +151,6 @@ def _parse_model_info(data: dict[str, Any]) -> ModelInfoDto:
 
     Raises:
         ValidationError: If required fields are missing or invalid.
-
     """
     name = data.get("name", "").strip()
     if not name:
@@ -216,7 +228,6 @@ def _interactive_add(confirm_auto: bool = False) -> ModelInfoDto:
 
     Returns:
         A populated ModelInfoDto.
-
     """
     click.echo("\n--- Add New Model ---")
 
