@@ -60,7 +60,7 @@ pip install -e .
 ### GUI
 
 ```bash
-python main.py
+python -m src.gui.main
 ```
 
 The GUI uses Tkinter and supports adding, searching, viewing, and deleting models through a graphical interface.
@@ -237,7 +237,7 @@ src/gui/        — graphical user interface (Tkinter)
 src/services/   — business logic
 src/scripts/    — I/O automations (import/export)
 src/cli/        — command line interface (Click-based, dual human/AI interface)
-src/main.py     — entry point (GUI)
+src/gui/main.py     — entry point (GUI)
 tests/unit/     — unit tests (in-memory SQLite)
 tests/integration/ — integration tests (temporary SQLite fixtures)
 data/           — example datasets (read-only) + generated model JSONs
