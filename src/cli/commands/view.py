@@ -1,13 +1,10 @@
 """View command: display full model details."""
 
-from typing import Any
+from typing import TYPE_CHECKING
 
 import click
 
-from application.use_cases.get_model_details import GetModelDetailsUseCase
 from domain.errors import NotFoundError as DomainNotFoundError
-from infrastructure.database.config import db
-from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, NotFoundError
 from src.dtos import (
     ArticleDto,
@@ -18,10 +15,8 @@ from src.dtos import (
     SituationDto,
 )
 
-
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
+if TYPE_CHECKING:
+    from cli.main import CliContext
 
 
 def _to_model_info_dto(info) -> ModelInfoDto:
@@ -62,13 +57,12 @@ def _to_model_info_dto(info) -> ModelInfoDto:
 @click.command("view")
 @click.argument("name", type=str)
 @click.pass_obj
-def view_cmd(obj: Any, name: str) -> None:
+def view_cmd(obj: CliContext, name: str) -> None:
     """View full details of a model."""
     from src.cli.renderers.human import render_view_human
     from src.cli.renderers.json import render_json_view
 
-    uow = _build_uow()
-    get_model_details = GetModelDetailsUseCase(uow)
+    get_model_details = obj.container.get_model_details
 
     try:
         info = get_model_details.execute(name)

@@ -5,14 +5,11 @@ mode via --json for AI agent scripting.
 """
 
 from datetime import date
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import click
 
-from application.use_cases.create_model import CreateModelUseCase
-from database import db
 from domain.errors import DuplicateError
-from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, ServiceError, ValidationError
 from src.dtos import (
     ArticleDto,
@@ -22,6 +19,9 @@ from src.dtos import (
     ParamInfoDto,
     SituationDto,
 )
+
+if TYPE_CHECKING:
+    from cli.main import CliContext
 
 
 def _parse_date(value: str) -> date:
@@ -46,11 +46,6 @@ def _parse_date(value: str) -> date:
         ) from exc
 
 
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
-
-
 @click.command("add")
 @click.option(
     "--json",
@@ -72,13 +67,12 @@ def _build_uow() -> SqliteUnitOfWork:
     help="Skip confirmation prompts.",
 )
 @click.pass_obj
-def add_cmd(obj: Any, json_input: str | None, dry_run: bool, confirm_auto: bool) -> None:
+def add_cmd(obj: CliContext, json_input: str | None, dry_run: bool, confirm_auto: bool) -> None:
     """Add a new model to the encyclopedia."""
     from src.cli.renderers.human import render_add_success
     from src.cli.renderers.json import render_json_success
 
-    uow = _build_uow()
-    create_model = CreateModelUseCase(uow)
+    create_model = obj.container.create_model
 
     if json_input:
         # Non-interactive mode for AI agents

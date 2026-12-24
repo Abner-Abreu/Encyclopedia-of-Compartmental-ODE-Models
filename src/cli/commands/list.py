@@ -1,22 +1,18 @@
 """List command: list models with optional filtering."""
 
 from types import SimpleNamespace
-from typing import Any
+from typing import TYPE_CHECKING
 
 import click
 
-from application.use_cases.list_models import ListModelsUseCase
-from database import db
-from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError
+from src.dtos import FiltersDto
+
+if TYPE_CHECKING:
+    from cli.main import CliContext
 
 
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
-
-
-def _hydrate_for_list(models, uow: SqliteUnitOfWork):
+def _hydrate_for_list(models, container):
     """Convert DomainModel entities into renderer-compatible objects.
 
     The renderers expect each item to expose ``.name`` and ``.article``
@@ -25,11 +21,12 @@ def _hydrate_for_list(models, uow: SqliteUnitOfWork):
     article to hydrate the missing fields.
     """
     hydrated = []
+    uow_repos = container.list_models.uow  # access repositories via UoW
     for m in models:
         article_obj = None
         if m.article:
             try:
-                a = uow.articles.get(m.article)
+                a = uow_repos.articles.get(m.article)
                 article_obj = SimpleNamespace(name=a.name, date=a.date)
             except Exception:
                 article_obj = SimpleNamespace(name=m.article, date=None)
@@ -88,7 +85,7 @@ def _hydrate_for_list(models, uow: SqliteUnitOfWork):
 )
 @click.pass_obj
 def list_cmd(
-    obj: Any,
+    obj: CliContext,
     name_contains: str | None,
     parameter_contains: str | None,
     compartment_contains: str | None,
@@ -101,10 +98,8 @@ def list_cmd(
     """List models with optional filtering."""
     from src.cli.renderers.human import render_list_human
     from src.cli.renderers.json import render_json_list
-    from src.dtos import FiltersDto
 
-    uow = _build_uow()
-    list_models = ListModelsUseCase(uow)
+    list_models = obj.container.list_models
 
     filters = FiltersDto(
         name_contains=name_contains,
@@ -123,7 +118,7 @@ def list_cmd(
             verbose_detail=str(exc),
         ) from exc
 
-    hydrated = _hydrate_for_list(models, uow)
+    hydrated = _hydrate_for_list(models, obj.container)
 
     # Pagination
     total = len(hydrated)
