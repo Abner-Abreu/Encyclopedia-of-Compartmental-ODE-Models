@@ -4,8 +4,6 @@ Assembles a complete model with all of its related entities: compartments,
 parameters (with metadata), situation, article, and optional data.
 """
 
-from __future__ import annotations
-
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 

@@ -1,7 +1,5 @@
 """SQLite repository for :class:`~domain.models.param.Param` entities."""
 
-from __future__ import annotations
-
 from domain.models.param import Param as DomainParam
 from domain.repositories.param_repository import ParamRepository
 from infrastructure.database.tables import Param as PeeweeParam

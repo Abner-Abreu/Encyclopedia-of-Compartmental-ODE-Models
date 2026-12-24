@@ -5,8 +5,6 @@ base single-ID CRUD methods are overridden to work with a model name
 and param name pair.
 """
 
-from __future__ import annotations
-
 from domain.models.model_param import ModelParam as DomainModelParam
 from domain.repositories.model_param_repository import ModelParamRepository
 from infrastructure.database.tables import ModelParam as PeeweeModelParam

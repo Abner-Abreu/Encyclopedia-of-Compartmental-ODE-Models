@@ -5,8 +5,6 @@ the base single-ID CRUD methods are overridden to work with a model name
 and compartment name pair.
 """
 
-from __future__ import annotations
-
 from domain.models.model_compartment import ModelCompartment as DomainModelCompartment
 from domain.repositories.model_compartment_repository import ModelCompartmentRepository
 from infrastructure.database.tables import Compartment as PeeweeCompartment

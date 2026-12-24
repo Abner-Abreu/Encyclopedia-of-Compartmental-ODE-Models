@@ -4,8 +4,6 @@ All persistence is delegated to Peewee-backed repositories in the
 infrastructure layer; this service contains no ORM calls.
 """
 
-from __future__ import annotations
-
 from dtos import ArticleDto, ModelDto
 from infrastructure.database.repositories import (
     SqliteArticleRepository,

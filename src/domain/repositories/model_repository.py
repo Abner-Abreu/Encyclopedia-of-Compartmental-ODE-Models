@@ -4,8 +4,6 @@ Extends the base :class:`Repository` with model-specific queries:
 filtered listing and full-aggregate retrieval.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Protocol
 
 from domain.models.model import Model
