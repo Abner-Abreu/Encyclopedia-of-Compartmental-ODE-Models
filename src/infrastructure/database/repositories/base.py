@@ -62,6 +62,25 @@ class SqliteRepository[T]:
             ) from exc
         return entity
 
+    def get_or_create(self, entity: T) -> T:
+        """Return ``entity`` if it already exists, otherwise insert it.
+
+        Unlike :meth:`add`, this never raises :class:`DuplicateError`:
+        when an entity with the same key already exists it is returned as
+        is, and when it does not exist it is created and returned.
+
+        Args:
+            entity: The domain entity to retrieve or create. Its ``name``
+                attribute is used as the lookup key.
+
+        Returns:
+            The existing or newly created domain entity.
+        """
+        try:
+            return self.get(entity.name)
+        except NotFoundError:
+            return self.add(entity)
+
     def get(self, id: str) -> T:
         """Return the domain entity with the given id.
 
