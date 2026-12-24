@@ -6,8 +6,6 @@ Concrete repositories subclass this and supply the entity <-> Peewee model
 conversion via :meth:`_to_peewee` and :meth:`_to_domain`.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, TypeVar
 
 from domain.errors import DuplicateError, NotFoundError

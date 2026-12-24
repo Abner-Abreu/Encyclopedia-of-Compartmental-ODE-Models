@@ -153,15 +153,15 @@ def test_delete_confirmation_cancelled(monkeypatch, runner):
 
 
 def test_delete_service_error(monkeypatch, runner):
-    """A service exception raises CLIError (lines 60-61)."""
+    """DeleteModelUseCase.execute raising triggers CLIError."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    def mock_delete(self, name):
+    def mock_execute(self, name):
         raise RuntimeError("Database error")
 
     monkeypatch.setattr(
-        "src.services.service_handler.ServiceHandler.delete",
-        mock_delete,
+        "src.cli.commands.delete.DeleteModelUseCase.execute",
+        mock_execute,
     )
 
     result = _invoke(
@@ -179,15 +179,15 @@ def test_delete_service_error(monkeypatch, runner):
 
 
 def test_delete_not_found_via_service(monkeypatch, runner):
-    """service.delete returning False raises NotFoundError (line 67)."""
+    """DeleteModelUseCase.execute returning False raises NotFoundError."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    def mock_delete(self, name):
+    def mock_execute(self, name):
         return False
 
     monkeypatch.setattr(
-        "src.services.service_handler.ServiceHandler.delete",
-        mock_delete,
+        "src.cli.commands.delete.DeleteModelUseCase.execute",
+        mock_execute,
     )
 
     result = _invoke(

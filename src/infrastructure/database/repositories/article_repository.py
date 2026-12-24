@@ -1,7 +1,5 @@
 """SQLite repository for :class:`~domain.models.article.Article` entities."""
 
-from __future__ import annotations
-
 from domain.models.article import Article as DomainArticle
 from domain.repositories.article_repository import ArticleRepository
 from infrastructure.database.tables import Article as PeeweeArticle

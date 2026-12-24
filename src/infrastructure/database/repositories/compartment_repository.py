@@ -1,7 +1,5 @@
 """SQLite repository for :class:`~domain.models.compartment.Compartment` entities."""
 
-from __future__ import annotations
-
 from domain.models.compartment import Compartment as DomainCompartment
 from domain.repositories.compartment_repository import CompartmentRepository
 from infrastructure.database.tables import Compartment as PeeweeCompartment

@@ -104,14 +104,14 @@ def _invoke(runner, args):
 
 
 def test_list_service_error(monkeypatch, runner):
-    """service.to_list raising triggers CLIError (lines 90-91)."""
+    """ListModelsUseCase.execute raising triggers CLIError."""
 
-    def mock_to_list(self, filters=None):
+    def mock_execute(self, filters=None):
         raise RuntimeError("Database connection failed")
 
     monkeypatch.setattr(
-        "src.services.service_handler.ServiceHandler.to_list",
-        mock_to_list,
+        "src.cli.commands.list.ListModelsUseCase.execute",
+        mock_execute,
     )
 
     result = _invoke(runner, ["--format", "json", "list"])

@@ -1,3 +1,5 @@
+"""Export models to a JSON file (standalone script)."""
+
 import json
 import logging
 import sys
@@ -7,96 +9,93 @@ from pathlib import Path
 src_path = Path(__file__).parent.parent
 sys.path.insert(0, str(src_path))
 
-from database import db, init_db  # noqa: E402
-from services import ServiceHandler  # noqa: E402
+from application.use_cases.export_models import ExportModelsUseCase  # noqa: E402
+from database import db  # noqa: E402
+from infrastructure.database.unit_of_work import SqliteUnitOfWork  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-class JsonExporter:
-    def __init__(self):
-        self.service = ServiceHandler()
+def _build_uow() -> SqliteUnitOfWork:
+    """Build a Unit of Work bound to the shared application database."""
+    return SqliteUnitOfWork(db)
 
-    def export_all_models(self, output_path: str):
-        """Export all models to a JSON file."""
-        models = self.service.model.to_list()
 
-        if not models:
-            logger.warning("No models found in database")
-            return False
+def export_all_models(output_path: str) -> bool:
+    """Export all models to a JSON file."""
+    uow = _build_uow()
+    exporter = ExportModelsUseCase(uow)
 
-        result = {
-            "exported_at": datetime.now().isoformat(),
-            "total_models": len(models),
-            "models": [],
-        }
+    model_infos = exporter.execute()
 
-        for model in models:
-            try:
-                model_info = self.service.model.get_all(model.name)
-                result["models"].append(self._model_to_dict(model_info))
-                print(self._model_to_dict(model_info))
-                logger.info(f"✅ Exported model: {model_info.name}")
-            except Exception as e:
-                logger.error(f"❌ Error exporting {model.name}: {e}")
+    if not model_infos:
+        logger.warning("No models found in database")
+        return False
 
-        # Save file
-        path = Path(output_path)
-        path.parent.mkdir(parents=True, exist_ok=True)
+    result = {
+        "exported_at": datetime.now().isoformat(),
+        "total_models": len(model_infos),
+        "models": [],
+    }
 
-        with open(path, "w", encoding="utf-8") as f:
-            json.dump(result, f, indent=2, ensure_ascii=False)
-
-        logger.info(f"📊 Export complete: {len(result['models'])} models exported to {output_path}")
-        return True
-
-    def _model_to_dict(self, model_info) -> dict:
-        """Converts a ModelInfoDto to a serializable dictionary."""
-        return {
-            "name": model_info.name,
+    for info in model_infos:
+        model_dict = {
+            "name": info.name,
             "situation": {
-                "name": model_info.situation.name,
-                "description": model_info.situation.description,
+                "name": info.situation.name,
+                "description": info.situation.description,
             }
-            if model_info.situation
+            if info.situation
             else None,
             "article": {
-                "name": model_info.article.name,
-                "author": model_info.article.author,
-                "date": self._format_date(model_info.article.date),
+                "name": info.article.name,
+                "author": info.article.author,
+                "date": _format_date(info.article.date),
             }
-            if model_info.article
+            if info.article
             else None,
             "data": {
-                "name": model_info.data.name,
-                "place": model_info.data.place,
-                "date": self._format_date(model_info.data.date),
-                "source": model_info.data.source,
+                "name": info.data.name,
+                "place": info.data.place,
+                "date": _format_date(info.data.date),
+                "source": info.data.source,
             }
-            if model_info.data
+            if info.data
             else None,
             "compartments": [
-                {"name": c.name, "expression": c.expression} for c in model_info.compartments
+                {"name": c.compartment, "expression": c.expression} for c in info.compartments
             ],
             "params": [
                 {
-                    "name": p.name,
+                    "name": p.param,
                     "linear": p.linear,
                     "symbol": p.symbol,
                     "meaning": p.meaning,
                 }
-                for p in model_info.params
+                for p in info.params
             ],
         }
+        result["models"].append(model_dict)
+        logger.info(f"✅ Exported model: {info.name}")
 
-    def _format_date(self, date_value) -> str:
-        """Convert a date to an ISO string (YYYY-MM-DD)."""
-        if date_value is None:
-            return None
-        if isinstance(date_value, (date, datetime)):
-            return date_value.isoformat()
-        return str(date_value)
+    path = Path(output_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+    with open(path, "w", encoding="utf-8") as f:
+        json.dump(result, f, indent=2, ensure_ascii=False)
+
+    logger.info(f"📊 Export complete: {len(result['models'])} models exported to {output_path}")
+    return True
+
+
+def _format_date(date_value) -> str:
+    """Convert a date to an ISO string (YYYY-MM-DD)."""
+    if date_value is None:
+        return None
+    if isinstance(date_value, (date, datetime)):
+        return date_value.isoformat()
+    return str(date_value)
 
 
 def main():
@@ -113,12 +112,12 @@ def main():
     if path.suffix == "":
         output_path = str(path.with_suffix(".json"))
 
+    from database import init_db
+
     init_db()
 
-    exporter = JsonExporter()
-    success = exporter.export_all_models(output_path)
+    success = export_all_models(output_path)
 
-    db.close()
     sys.exit(0 if success else 1)
 
 

@@ -5,8 +5,6 @@ protocol, adding filtered listing (``find_filtered``) and full-aggregate
 retrieval (``get_full``) on top of base CRUD.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from domain.models.article import Article as DomainArticle

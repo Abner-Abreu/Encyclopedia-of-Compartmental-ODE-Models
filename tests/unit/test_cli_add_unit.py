@@ -189,14 +189,14 @@ def test_add_name_too_short(runner):
 
 
 def test_add_service_error(monkeypatch, runner):
-    """A service exception raises ServiceError (lines 108-109)."""
+    """CreateModelUseCase.execute raising triggers ServiceError."""
 
-    def mock_create_complete(self, model_info):
+    def mock_execute(self, model_info):
         raise RuntimeError("Database connection failed")
 
     monkeypatch.setattr(
-        "src.cli.commands.add.ServiceHandler.create_complete",
-        mock_create_complete,
+        "src.cli.commands.add.CreateModelUseCase.execute",
+        mock_execute,
     )
 
     result = _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])

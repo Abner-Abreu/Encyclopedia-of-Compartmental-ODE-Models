@@ -118,15 +118,15 @@ def test_view_human_format(runner):
 
 
 def test_view_service_error(monkeypatch, runner):
-    """service.get_all raising a non-ValueError triggers CLIError (lines 28-29)."""
+    """GetModelDetailsUseCase.execute raising a non-ValueError triggers CLIError."""
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    def mock_get_all(self, name):
+    def mock_execute(self, name):
         raise RuntimeError("Database error")
 
     monkeypatch.setattr(
-        "src.services.service_handler.ServiceHandler.get_all",
-        mock_get_all,
+        "src.cli.commands.view.GetModelDetailsUseCase.execute",
+        mock_execute,
     )
 
     result = _invoke(runner, ["--format", "json", "view", "test_model_01"])

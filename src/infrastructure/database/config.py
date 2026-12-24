@@ -13,8 +13,6 @@ should obtain a database via :func:`create_database` and the Unit of
 Work (see :mod:`infrastructure.database.unit_of_work`).
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from peewee import SqliteDatabase

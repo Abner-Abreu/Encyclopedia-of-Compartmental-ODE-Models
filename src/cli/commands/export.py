@@ -7,7 +7,15 @@ from typing import Any
 
 import click
 
+from application.use_cases.export_models import ExportModelsUseCase
+from database import db
+from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, ExportError
+
+
+def _build_uow() -> SqliteUnitOfWork:
+    """Build a Unit of Work bound to the shared application database."""
+    return SqliteUnitOfWork(db)
 
 
 @click.command("export")
@@ -23,12 +31,12 @@ def export_cmd(obj: Any, output: Path) -> None:
     """Export all models to a JSON file."""
     from src.cli.renderers.human import render_export_success
     from src.cli.renderers.json import render_json_success
-    from src.services import ServiceHandler
 
-    service = ServiceHandler()
+    uow = _build_uow()
+    export_models = ExportModelsUseCase(uow)
 
     try:
-        model_dtos = service.to_list()
+        model_infos = export_models.execute()
     except Exception as exc:
         raise CLIError(
             f"Failed to retrieve models for export: {exc}",
@@ -37,20 +45,11 @@ def export_cmd(obj: Any, output: Path) -> None:
 
     export_data = {
         "exported_at": datetime.now(UTC).isoformat() + "Z",
-        "total_models": len(model_dtos),
+        "total_models": len(model_infos),
         "models": [],
     }
 
-    for model_dto in model_dtos:
-        # get_all returns the full ModelInfoDto with compartments and params
-        try:
-            info = service.get_all(model_dto.name)
-        except Exception as exc:
-            raise CLIError(
-                f"Failed to retrieve details for model '{model_dto.name}': {exc}",
-                verbose_detail=str(exc),
-            ) from exc
-
+    for info in model_infos:
         model_dict = {
             "name": info.name,
             "situation": {
@@ -63,11 +62,11 @@ def export_cmd(obj: Any, output: Path) -> None:
                 "date": str(info.article.date),
             },
             "compartments": [
-                {"name": c.name, "expression": c.expression} for c in info.compartments
+                {"name": c.compartment, "expression": c.expression} for c in info.compartments
             ],
             "params": [
                 {
-                    "name": p.name,
+                    "name": p.param,
                     "linear": p.linear,
                     "symbol": p.symbol,
                     "meaning": p.meaning,
@@ -98,10 +97,10 @@ def export_cmd(obj: Any, output: Path) -> None:
     if obj.format == "json":
         render_json_success(
             command="export",
-            data={"file": str(output), "models_exported": len(model_dtos)},
+            data={"file": str(output), "models_exported": len(model_infos)},
         )
     else:
-        render_export_success(output, len(model_dtos))
+        render_export_success(output, len(model_infos))
 
 
 __all__ = ["export_cmd"]

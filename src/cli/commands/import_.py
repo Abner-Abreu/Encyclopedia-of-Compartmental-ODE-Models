@@ -1,11 +1,20 @@
 """Import command: import models from a JSON file."""
 
+import json as _json
 from pathlib import Path
 from typing import Any
 
 import click
 
+from application.use_cases.import_models import ImportModelsUseCase
+from database import db
+from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, ImportError
+
+
+def _build_uow() -> SqliteUnitOfWork:
+    """Build a Unit of Work bound to the shared application database."""
+    return SqliteUnitOfWork(db)
 
 
 @click.command("import")
@@ -19,11 +28,11 @@ from src.cli.errors import CLIError, ImportError
 @click.pass_obj
 def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
     """Import models from a JSON file."""
-    import json as _json
-
     from src.cli.renderers.human import render_import_success
     from src.cli.renderers.json import render_json_success
-    from src.scripts.import_from_json import JsonImporter
+
+    uow = _build_uow()
+    import_models = ImportModelsUseCase(uow)
 
     try:
         with open(input_path, encoding="utf-8") as f:
@@ -34,11 +43,8 @@ def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
             verbose_detail=str(exc),
         ) from exc
 
-    importer = JsonImporter()
-
     if dry_run:
-        # Validate without persisting: parse structure only, do not call
-        # import_from_dict which would write to the database.
+        # Validate without persisting: parse structure only.
         try:
             if not isinstance(data, dict) or "models" not in data:
                 raise ImportError(
@@ -73,7 +79,7 @@ def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
         return
 
     try:
-        success = importer.import_from_dict(data)
+        success = import_models.execute(data)
     except Exception as exc:
         raise ImportError(
             f"Import failed: {exc}",

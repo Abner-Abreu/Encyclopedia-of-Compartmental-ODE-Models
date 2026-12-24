@@ -4,9 +4,10 @@ Executes the ``create_complete`` flow inside a single Unit of Work
 transaction so that a partial failure never leaves orphaned rows behind.
 """
 
-from __future__ import annotations
-
+from datetime import date
 from typing import TYPE_CHECKING
+
+from domain.errors import ValidationError as DomainValidationError
 
 if TYPE_CHECKING:
     from domain.unit_of_work import AbstractUnitOfWork
@@ -22,7 +23,85 @@ from domain.models.model_compartment import (
 from domain.models.model_param import ModelParam as DomainModelParam
 from domain.models.param import Param as DomainParam
 from domain.models.situation import Situation as DomainSituation
-from services.validation_services import ValidationService
+
+MIN_NAME_SIZE = 8
+MAX_NAME_SIZE = 100
+
+
+def _validate_name(name: str | None, field: str) -> list[DomainValidationError]:
+    """Validate a single name field against length requirements."""
+    errors: list[DomainValidationError] = []
+    if name is None or not name:
+        errors.append(DomainValidationError(f"{field} can't be empty", error_code="MISSING_NAME"))
+        return errors
+    if len(name) > MAX_NAME_SIZE:
+        errors.append(
+            DomainValidationError(
+                f"Invalid {field} {name}: It must contain at most {MAX_NAME_SIZE} characters",
+                error_code="NAME_TOO_LONG",
+            )
+        )
+    if len(name) < MIN_NAME_SIZE:
+        errors.append(
+            DomainValidationError(
+                f"Invalid {field} {name}: it must contain at least {MIN_NAME_SIZE} characters",
+                error_code="NAME_TOO_SHORT",
+            )
+        )
+    return errors
+
+
+def _validate_date(value: date | None, field: str) -> list[DomainValidationError]:
+    """Validate a date field against business rules (not in the future)."""
+    errors: list[DomainValidationError] = []
+    if value is None:
+        errors.append(DomainValidationError(f"{field} can't be empty", error_code="MISSING_DATE"))
+        return errors
+    if value > date.today():
+        errors.append(
+            DomainValidationError(
+                f"Invalid {field} {value}: date can't be in the future",
+                error_code="INVALID_DATE",
+            )
+        )
+    return errors
+
+
+def is_valid_model_info(model_info: ModelInfoDto) -> list[DomainValidationError]:
+    """Validate all fields within a ``ModelInfoDto``.
+
+    Returns a list of :class:`~domain.errors.ValidationError` objects
+    (empty when valid).
+    """
+    errors: list[DomainValidationError] = []
+    errors.extend(_validate_name(model_info.name, "Model Name"))
+    errors.extend(_validate_name(model_info.situation.name, "Situation Name"))
+    errors.extend(_validate_name(model_info.article.name, "Article Name"))
+    errors.extend(_validate_name(model_info.article.author, "Article Author"))
+    errors.extend(_validate_date(model_info.article.date, "Article Date"))
+
+    if model_info.data is not None:
+        errors.extend(_validate_name(model_info.data.name, "Data Name"))
+        errors.extend(_validate_date(model_info.data.date, "Data Date"))
+    else:
+        for comp in model_info.compartments:
+            errors.extend(_validate_name(comp.name, "Compartment Name"))
+        for param in model_info.params:
+            errors.extend(_validate_name(param.name, "Param Name"))
+            if (
+                param.min_value is not None
+                and param.max_value is not None
+                and param.min_value > param.max_value
+            ):
+                errors.append(
+                    DomainValidationError(
+                        f"Invalid bounds for parameter '{param.name}': "
+                        f"min_value ({param.min_value}) cannot exceed "
+                        f"max_value ({param.max_value})",
+                        error_code="INVALID_BOUNDS",
+                    )
+                )
+    return errors
 
 
 class CreateModelUseCase:
@@ -61,8 +140,7 @@ class CreateModelUseCase:
         Raises:
             DuplicateError: if a model with the same name already exists.
         """
-        validation_service = ValidationService()
-        validation_errors = validation_service.is_valid_model_info(model_info)
+        validation_errors = is_valid_model_info(model_info)
         if validation_errors:
             return False
 

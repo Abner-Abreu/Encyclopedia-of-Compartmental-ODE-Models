@@ -10,8 +10,6 @@ All Peewee access is confined to this module.  The domain and application
 layers depend only on the protocols in :mod:`domain.unit_of_work`.
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from domain.unit_of_work import AbstractUnitOfWork

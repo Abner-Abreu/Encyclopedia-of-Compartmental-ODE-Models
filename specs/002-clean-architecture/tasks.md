@@ -82,14 +82,14 @@
 
 ## Phase 7: Use Cases Replace ServiceHandler
 
-- [ ] 7.1 Create `src/application/use_cases/create_model.py`: `CreateModelUseCase` (from Phase 6)
-- [ ] 7.2 Create `src/application/use_cases/list_models.py`: `ListModelsUseCase`
-- [ ] 7.3 Create `src/application/use_cases/get_model_details.py`: `GetModelDetailsUseCase`
-- [ ] 7.4 Create `src/application/use_cases/delete_model.py`: `DeleteModelUseCase`
-- [ ] 7.5 Create `src/application/use_cases/import_models.py`: `ImportModelsUseCase` (replaces `scripts/import_from_json.JsonImporter`)
-- [ ] 7.6 Create `src/application/use_cases/export_models.py`: `ExportModelsUseCase` (replaces `scripts/export_to_json.JsonExporter`)
-- [ ] 7.7 Delete `src/services/service_handler.py`, `src/services/base_services.py`, `src/services/validation_services.py`
-- [ ] 7.8 Thin remaining services (`article_services.py`, etc.) to pure delegation to repositories or delete if unused
+- [x] 7.1 Create `src/application/use_cases/create_model.py`: `CreateModelUseCase` (from Phase 6)
+- [x] 7.2 Create `src/application/use_cases/list_models.py`: `ListModelsUseCase`
+- [x] 7.3 Create `src/application/use_cases/get_model_details.py`: `GetModelDetailsUseCase`
+- [x] 7.4 Create `src/application/use_cases/delete_model.py`: `DeleteModelUseCase`
+- [x] 7.5 Create `src/application/use_cases/import_models.py`: `ImportModelsUseCase` (replaces `scripts/import_from_json.JsonImporter`)
+- [x] 7.6 Create `src/application/use_cases/export_models.py`: `ExportModelsUseCase` (replaces `scripts/export_to_json.JsonExporter`)
+- [x] 7.7 Delete `src/services/service_handler.py`, `src/services/base_services.py`, `src/services/validation_services.py`
+- [x] 7.8 Thin remaining services (`article_services.py`, etc.) to pure delegation to repositories or delete if unused
 
 **DoD:** `grep -r ServiceHandler src/` → 0 hits; all tests green
 

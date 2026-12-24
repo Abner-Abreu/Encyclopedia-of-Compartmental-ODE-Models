@@ -8,8 +8,6 @@ Concrete implementations live in the infrastructure layer (see
 :class:`infrastructure.database.unit_of_work.SqliteUnitOfWork`).
 """
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING, Protocol
 
 if TYPE_CHECKING:
