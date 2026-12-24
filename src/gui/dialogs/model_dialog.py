@@ -3,7 +3,7 @@ from datetime import date
 from tkinter import messagebox
 from typing import TYPE_CHECKING
 
-from dtos import (
+from application.dtos import (
     ArticleDto,
     CompartmentDto,
     DataDto,

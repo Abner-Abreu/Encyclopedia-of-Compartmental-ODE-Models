@@ -1,17 +1,17 @@
+"""The main view for displaying and managing models in the encyclopedia."""
+
 import tkinter as tk
 from tkinter import messagebox
 from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from container import Container
+    from domain.model_filters import ModelFilters as DomainModelFilters
 
 from gui.components.model_filters import ModelFilters
 from gui.components.table import DataTable
 from gui.dialogs.model_helper_dialog import ModelHelperDialog
 from gui.styles import COLORS, FONTS, SIZES
-
-if TYPE_CHECKING:
-    from container import Container
-
-if TYPE_CHECKING:
-    from dtos import FiltersDto
 
 
 class ModelsView:
@@ -203,11 +203,11 @@ class ModelsView:
             data.append([m.name, situation, article, all_linear])
         self.table.load_data(data)
 
-    def _apply_filters(self, filters: FiltersDto | None):
+    def _apply_filters(self, filters: DomainModelFilters | None):
         """Applies filters to the model list and refreshes the display.
 
         Args:
-            filters: The FiltersDto containing the filter criteria,
+            filters: The DomainModelFilters containing the filter criteria,
                 or None for no filters.
 
         Note:
