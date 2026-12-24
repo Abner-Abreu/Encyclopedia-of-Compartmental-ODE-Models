@@ -37,6 +37,8 @@ import sys
 
 import click
 
+from container import build_container
+
 from . import __version__
 from .config import CLIConfig
 from .errors import CLIError, NotFoundError, ValidationError
@@ -111,6 +113,7 @@ class CliContext:
         self.format = fmt
         self.verbose = verbose
         self.quiet = quiet
+        self.container = build_container(db_path=db_path)
 
 
 # ---------------------------------------------------------------------------
