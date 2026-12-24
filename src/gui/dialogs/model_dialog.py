@@ -1,7 +1,7 @@
 import tkinter as tk
 from datetime import date
 from tkinter import messagebox
-from typing import TYPE_CHECKING
+from typing import Any
 
 from dtos import (
     ArticleDto,
@@ -12,9 +12,6 @@ from dtos import (
     SituationDto,
 )
 from gui.styles import COLORS, FONTS
-
-if TYPE_CHECKING:
-    from services import ServiceHandler
 
 
 class ModelDialog:
@@ -35,11 +32,11 @@ class ModelDialog:
         - Column 3: Parameters (scrollable)
 
     All data is collected and assembled into a ModelInfoDto which is then
-    passed to the ServiceHandler for creation.
+    passed to the service layer for creation.
 
     Attributes:
         master: The parent widget.
-        model_service (ServiceHandler): The service handler for database operations.
+        model_service (Any): The service handler for database operations.
         compartments_cant (int): Number of compartment entries to display.
         params_cant (int): Number of parameter entries to display.
         result (str | None): The name of the created model, or None if cancelled.
@@ -49,7 +46,7 @@ class ModelDialog:
     def __init__(
         self,
         master,
-        model_service: ServiceHandler,
+        model_service: Any,
         compartments_cant: int = 1,
         params_cant: int = 1,
     ):
@@ -57,7 +54,7 @@ class ModelDialog:
 
         Args:
             master: The parent widget.
-            model_service: The ServiceHandler instance for database operations.
+            model_service: The service handler for database operations.
             compartments_cant: Number of compartment entries to display. Defaults to 1.
             params_cant: Number of parameter entries to display. Defaults to 1.
 
@@ -476,7 +473,7 @@ class ModelDialog:
 
         This method:
             1. Generates a ModelInfoDto from all entry fields
-            2. Passes it to the ServiceHandler for creation
+            2. Passes it to the service layer for creation
             3. Sets the result to the model name
             4. Closes the dialog on success
 

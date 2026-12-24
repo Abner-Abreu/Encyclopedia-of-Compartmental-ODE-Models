@@ -1,11 +1,8 @@
 import tkinter as tk
 from tkinter import messagebox
-from typing import TYPE_CHECKING
+from typing import Any
 
 from gui.styles import COLORS, FONTS
-
-if TYPE_CHECKING:
-    from services import ServiceHandler
 
 from .model_dialog import ModelDialog
 
@@ -29,17 +26,17 @@ class ModelHelperDialog:
 
     Attributes:
         master: The parent widget.
-        services (ServiceHandler): The service handler for database operations.
+        services (Any): The service handler for database operations.
         result: The result of the dialog (currently always None).
 
     """
 
-    def __init__(self, master, services: ServiceHandler):
+    def __init__(self, master, services: Any):
         """Initializes the ModelHelperDialog.
 
         Args:
             master: The parent widget.
-            services: The ServiceHandler instance for database operations.
+            services: The service handler for database operations.
 
         """
         self.master = master

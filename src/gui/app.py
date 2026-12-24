@@ -17,7 +17,7 @@ class App:
 
     Attributes:
         root (tk.Tk): The root Tkinter window.
-        service (ServiceHandler): The service handler for database operations.
+        service (Any): The service handler for database operations.
         content_frame (tk.Frame): The main content area where views are displayed.
         views (dict): Cache of created views, keyed by view ID.
 
@@ -33,7 +33,7 @@ class App:
 
         Args:
             root: The root Tkinter window.
-            service: The ServiceHandler instance for database operations.
+            service: The service handler for database operations.
 
         """
         self.root = root

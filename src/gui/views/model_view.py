@@ -1,6 +1,6 @@
 import tkinter as tk
 from tkinter import messagebox
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from gui.components.model_filters import ModelFilters
 from gui.components.table import DataTable
@@ -9,7 +9,6 @@ from gui.styles import COLORS, FONTS, SIZES
 
 if TYPE_CHECKING:
     from dtos import FiltersDto, ModelDto
-    from services import ServiceHandler
 
 
 class ModelsView:
@@ -24,12 +23,12 @@ class ModelsView:
         - Add model functionality via a multi-step dialog
         - Delete and view details via context menu (right-click)
 
-    The view interacts with the ServiceHandler to retrieve and manipulate
+    The view interacts with the service layer to retrieve and manipulate
     data, and uses the DataTable component for display and selection.
 
     Attributes:
         master: The parent widget.
-        service (ServiceHandler): The service handler for database operations.
+        service (Any): The service handler for database operations.
         all_models (list[ModelDto]): Cache of all models currently loaded.
         filters (ModelFilters): The filter component instance.
         table (DataTable): The data table component.
@@ -42,12 +41,12 @@ class ModelsView:
 
     """
 
-    def __init__(self, master, service: ServiceHandler):
+    def __init__(self, master, service: Any):
         """Initializes the ModelsView.
 
         Args:
             master: The parent widget.
-            service: The ServiceHandler instance for database operations.
+            service: The service handler for database operations.
 
         """
         self.master = master
