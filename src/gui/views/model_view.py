@@ -8,7 +8,10 @@ from gui.dialogs.model_helper_dialog import ModelHelperDialog
 from gui.styles import COLORS, FONTS, SIZES
 
 if TYPE_CHECKING:
-    from dtos import FiltersDto, ModelDto
+    from container import Container
+
+if TYPE_CHECKING:
+    from dtos import FiltersDto
 
 
 class ModelsView:
@@ -23,13 +26,14 @@ class ModelsView:
         - Add model functionality via a multi-step dialog
         - Delete and view details via context menu (right-click)
 
-    The view interacts with the service layer to retrieve and manipulate
-    data, and uses the DataTable component for display and selection.
+    The view interacts with the use cases from the DI container to
+    retrieve and manipulate data, and uses the DataTable component for
+    display and selection.
 
     Attributes:
         master: The parent widget.
-        service (Any): The service handler for database operations.
-        all_models (list[ModelDto]): Cache of all models currently loaded.
+        container (Container): The DI container with all use cases.
+        all_models (list): Cache of all models currently loaded.
         filters (ModelFilters): The filter component instance.
         table (DataTable): The data table component.
         context_menu (tk.Menu): Right-click context menu.
@@ -41,19 +45,24 @@ class ModelsView:
 
     """
 
-    def __init__(self, master, service: Any):
+    def __init__(self, master, container: Container):
         """Initializes the ModelsView.
 
         Args:
             master: The parent widget.
-            service: The service handler for database operations.
+            container: The DI container with all use cases.
 
         """
         self.master = master
-        self.service = service
+        self.container = container
         self.all_models = []
         self._create_widgets()
         self._load_all_models()
+
+    @property
+    def _uow(self):
+        """Access the Unit of Work repositories (shared across all use cases)."""
+        return self.container.list_models.uow
 
     def _create_widgets(self):
         """Creates and arranges all widgets in the view.
@@ -141,10 +150,10 @@ class ModelsView:
             self.context_menu.post(event.x_root, event.y_root)
 
     def _load_all_models(self):
-        """Loads all models from the database via the service.
+        """Loads all models from the database via the use cases.
 
-        This method retrieves all models using the service's to_list()
-        method, updates the internal cache, and refreshes the display.
+        This method retrieves all models using the list_models use case,
+        updates the internal cache, and refreshes the display.
         Any errors are displayed to the user.
 
         Note:
@@ -160,7 +169,7 @@ class ModelsView:
             self.all_models = []
             self.table.load_data([])
 
-    def _display_models(self, models: list[ModelDto]):
+    def _display_models(self, models: list[Any]):
         """Displays a list of models in the data table.
 
         For each model, this method retrieves:
@@ -169,21 +178,21 @@ class ModelsView:
             - The linearity status ("Yes", "NO", or "Not found")
 
         Args:
-            models: A list of ModelDto objects to display.
+            models: A list of Model entities to display.
 
         """
         data = []
         for m in models:
             try:
-                situation = self.service.model.get_situation(m.name).name
+                situation = self._uow.situations.get(m.situation).name
             except Exception:
                 situation = "Not found"
             try:
-                article = self.service.model.get_article(m.name).name
+                article = self._uow.articles.get(m.article).name
             except Exception:
                 article = "Not found"
             try:
-                params = self.service.model.get_params(m.name)
+                params = self._uow.model_params.get_by_model(m.name)
                 all_linear = "Yes"
                 for param in params:
                     if not param.linear:
@@ -207,7 +216,7 @@ class ModelsView:
 
         """
         self._update_models()
-        filtered_models = self.service.model.to_list(filters=filters)
+        filtered_models = self.container.list_models.execute(filters=filters)
         self._display_models(filtered_models)
         self.label_counter.config(
             text=f"Showing {len(filtered_models)} of {len(self.all_models)} models"
@@ -220,7 +229,7 @@ class ModelsView:
         through the process of creating a new model with all its associated
         data. On successful completion, the view is refreshed.
         """
-        dialog = ModelHelperDialog(self.master, self.service)
+        dialog = ModelHelperDialog(self.master, self.container)
         if dialog.result:
             messagebox.showinfo("Success", f"Model '{dialog.result}' created successfully")
         self._load_all_models()
@@ -231,7 +240,7 @@ class ModelsView:
         This method:
             1. Checks if a model is selected
             2. Prompts for confirmation
-            3. Deletes the model via the service
+            3. Deletes the model via the delete_model use case
             4. Refreshes the view on success
 
         The method displays appropriate error messages if selection
@@ -245,14 +254,14 @@ class ModelsView:
         if not messagebox.askyesno("Confirm Deletion", f"Delete model '{name}'?"):
             return
         try:
-            self.service.model.delete(name)
+            self.container.delete_model.execute(name)
             self._load_all_models()
             messagebox.showinfo("Success", f"Model '{name}' deleted")
         except Exception as e:
             messagebox.showerror("Error", f"Could not delete: {e}")
 
     def _update_models(self):
-        models = self.service.model.to_list()
+        models = self.container.list_models.execute(filters=None)
         self.all_models = models
         self.label_counter.config(text=f"Showing {len(self.all_models)} models")
 
@@ -276,18 +285,18 @@ class ModelsView:
             return
         name = selected[0]
         try:
-            model_info = self.service.model.get_all(name)
+            model_info = self.container.get_model_details.execute(name)
 
             details = f"Model: {model_info.name} \n\n"
             details += "Compartments: \n"
             for compartment in model_info.compartments:
-                details += f"   Name: {compartment.name} \n"
+                details += f"   Name: {compartment.compartment} \n"
                 details += f"   Expression: {compartment.expression} \n"
             details += "\n\n"
 
             details += "Params: \n"
             for params in model_info.params:
-                details += f"   Name: {params.name}"
+                details += f"   Name: {params.param}"
                 linear = "NO"
                 if params.linear:
                     linear = "YES"
