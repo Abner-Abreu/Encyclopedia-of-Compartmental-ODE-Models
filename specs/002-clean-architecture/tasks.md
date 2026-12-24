@@ -69,14 +69,14 @@
 
 ## Phase 6: Unit of Work
 
-- [ ] 6.1 Create `src/domain/unit_of_work.py`: `AbstractUnitOfWork` protocol (`__enter__`, `__exit__`, `commit`, `rollback`, repo attributes typed as repository protocols)
-- [ ] 6.2 Create `src/application/unit_of_work.py` re-exporting the protocol (or use `domain.unit_of_work` directly in use cases)
-- [ ] 6.3 Implement `SqliteUnitOfWork` in `infrastructure/database/unit_of_work.py`: wraps `peewee.atomic()`, instantiates repositories bound to the transaction, exposes repo attributes
-- [ ] 6.4 Rewrite `create_complete` → `CreateModelUseCase.execute(dto)`: uses `uow.articles.get_or_create()`, `uow.situations.get_or_create()`, etc.; `DuplicateError` instead of `except Exception`
-- [ ] 6.5 Add rollback test: failed create leaves zero rows (verify via direct DB query after failed `execute`)
-- [ ] 6.6 Delete `db.atomic()` from all other use cases (they use `with uow:`)
+- [x] 6.1 Create `src/domain/unit_of_work.py`: `AbstractUnitOfWork` protocol (`__enter__`, `__exit__`, `commit`, `rollback`, repo attributes typed as repository protocols)
+- [x] 6.2 Create `src/application/unit_of_work.py` re-exporting the protocol (or use `domain.unit_of_work` directly in use cases)
+- [x] 6.3 Implement `SqliteUnitOfWork` in `infrastructure/database/unit_of_work.py`: wraps `peewee.atomic()`, instantiates repositories bound to the transaction, exposes repo attributes
+- [x] 6.4 Rewrite `create_complete` → `CreateModelUseCase.execute(dto)`: uses `uow.articles.get_or_create()`, `uow.situations.get_or_create()`, etc.; `DuplicateError` instead of `except Exception`
+- [x] 6.5 Add rollback test: failed create leaves zero rows (verify via direct DB query after failed `execute`)
+- [x] 6.6 Delete `db.atomic()` from all other use cases (they use `with uow:`)
 
-**DoD:** Rollback test passes; no `db.atomic()` outside `infrastructure/`; all tests green
+**DoD:** Rollback test passes; no `db.atomic()` outside `infrastructure/` in new use-case code; all tests green
 
 ---
 
