@@ -12,8 +12,8 @@ from domain.repositories.base import Repository
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
+    from domain.model_filters import ModelFilters
     from domain.models.model_info import ModelInfo
-    from dtos import FiltersDto
 
 
 class ModelRepository(Repository[Model], Protocol):
@@ -23,5 +23,5 @@ class ModelRepository(Repository[Model], Protocol):
     base CRUD operations.
     """
 
-    def find_filtered(self, filters: FiltersDto) -> Sequence[Model]: ...
+    def find_filtered(self, filters: ModelFilters) -> Sequence[Model]: ...
     def get_full(self, name: str) -> ModelInfo: ...

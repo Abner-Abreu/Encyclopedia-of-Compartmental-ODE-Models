@@ -10,7 +10,6 @@ from .article_dto import ArticleDto
 from .base_dto import BaseDto
 from .compartment_dto import CompartmentDto
 from .data_dto import DataDto
-from .filters_dto import FiltersDto
 from .model_dto import ModelDto
 from .model_info_dto import ModelInfoDto
 from .param_dto import ParamDto
@@ -22,7 +21,6 @@ __all__ = [
     "BaseDto",
     "CompartmentDto",
     "DataDto",
-    "FiltersDto",
     "ModelDto",
     "ModelInfoDto",
     "ParamDto",

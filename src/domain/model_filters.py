@@ -1,11 +1,17 @@
-"""Data Transfer Object for filter criteria when querying models."""
+"""ModelFilters value object for repository queries.
+
+Encapsulates filter criteria for listing/finding domain entities.
+Used by repository protocols in the domain layer so that application
+and presentation layers can pass filter criteria without leaking
+persistence concerns into domain.
+"""
 
 
-class FiltersDto:
-    """Data Transfer Object for filter criteria when querying models.
+class ModelFilters:
+    """Value object for filter criteria when querying models.
 
-    This DTO encapsulates all possible filter parameters that can be
-    applied when searching for models in the encyclopedia. Each field
+    Encapsulates all possible filter parameters that can be applied
+    when searching for models in the encyclopedia. Each field
     represents a specific search criterion, and all fields are optional.
 
     Filters can be combined to narrow down search results. For example,
