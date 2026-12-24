@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 import click
 
+from domain.model_filters import ModelFilters
 from src.cli.errors import CLIError
-from src.dtos import FiltersDto
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -101,7 +101,7 @@ def list_cmd(
 
     list_models = obj.container.list_models
 
-    filters = FiltersDto(
+    filters = ModelFilters(
         name_contains=name_contains,
         parameter_contains=parameter_contains,
         compartment_contains=compartment_contains,

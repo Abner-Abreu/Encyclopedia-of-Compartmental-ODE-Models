@@ -9,9 +9,7 @@ from typing import TYPE_CHECKING, Any
 
 import click
 
-from domain.errors import DuplicateError
-from src.cli.errors import CLIError, ServiceError, ValidationError
-from src.dtos import (
+from application.dtos import (
     ArticleDto,
     CompartmentDto,
     DataDto,
@@ -19,6 +17,8 @@ from src.dtos import (
     ParamInfoDto,
     SituationDto,
 )
+from domain.errors import DuplicateError
+from src.cli.errors import CLIError, ServiceError, ValidationError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
