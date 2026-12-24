@@ -4,7 +4,7 @@ All persistence is delegated to Peewee-backed repositories in the
 infrastructure layer; this service contains no ORM calls.
 """
 
-from dtos import DataDto, ModelDto
+from application.dtos import DataDto, ModelDto
 from infrastructure.database.repositories import (
     SqliteDataRepository,
     SqliteModelRepository,
@@ -79,7 +79,7 @@ class DataService:
 
 def _model_to_dto(model) -> ModelDto:
     """Convert a domain Model entity to a ModelDto (basic info only)."""
-    from dtos import ArticleDto, DataDto, SituationDto
+    from application.dtos import ArticleDto, DataDto, SituationDto
     from infrastructure.database.repositories import (
         SqliteArticleRepository,
         SqliteDataRepository,

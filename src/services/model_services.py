@@ -8,7 +8,7 @@ All persistence is delegated to Peewee-backed repositories in the
 infrastructure layer; this service contains no ORM calls.
 """
 
-from dtos import (
+from application.dtos import (
     ArticleDto,
     CompartmentDto,
     DataDto,
