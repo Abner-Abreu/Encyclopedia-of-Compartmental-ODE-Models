@@ -12,7 +12,7 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - src/services/ — business logic
 - src/scripts/ — I/O automations
 - src/cli/ — command line interface (Click-based, dual human/AI interface)
-- src/main.py — entry point (GUI)
+- src/gui/main.py — entry point (GUI)
 - tests/unit/ — unit tests
 - tests/integration/ — integration tests
 - data/ — example datasets (read-only) + generated model JSONs

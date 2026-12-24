@@ -190,14 +190,11 @@ def test_add_name_too_short(runner):
 
 def test_add_service_error(monkeypatch, runner):
     """CreateModelUseCase.execute raising triggers ServiceError."""
+    from unittest.mock import MagicMock
 
-    def mock_execute(self, model_info):
-        raise RuntimeError("Database connection failed")
-
-    monkeypatch.setattr(
-        "src.cli.commands.add.CreateModelUseCase.execute",
-        mock_execute,
-    )
+    mock_container = MagicMock()
+    mock_container.create_model.execute.side_effect = RuntimeError("Database connection failed")
+    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
     assert result.exit_code != 0

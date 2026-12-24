@@ -1,10 +1,13 @@
 import tkinter as tk
 from tkinter import messagebox
-from typing import Any
+from typing import TYPE_CHECKING
 
 from gui.styles import COLORS, FONTS
 
 from .model_dialog import ModelDialog
+
+if TYPE_CHECKING:
+    from container import Container
 
 
 class ModelHelperDialog:
@@ -26,22 +29,22 @@ class ModelHelperDialog:
 
     Attributes:
         master: The parent widget.
-        services (Any): The service handler for database operations.
+        container (Container): The DI container with all use cases.
         result: The result of the dialog (currently always None).
 
     """
 
-    def __init__(self, master, services: Any):
+    def __init__(self, master, container: Container):
         """Initializes the ModelHelperDialog.
 
         Args:
             master: The parent widget.
-            services: The service handler for database operations.
+            container: The DI container with all use cases.
 
         """
         self.master = master
         self.result = None
-        self.services = services
+        self.container = container
         self._create_window()
 
     def _create_window(self):
@@ -125,7 +128,7 @@ class ModelHelperDialog:
         try:
             cant_comp = int(self.entry_compartments.get())
             cant_param = int(self.entry_params.get())
-            ModelDialog(self.master, self.services, cant_comp, cant_param)
+            ModelDialog(self.master, self.container, cant_comp, cant_param)
             self.window.destroy()
         except Exception as e:
             messagebox.showerror("Validation Error", str(e))

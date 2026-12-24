@@ -154,15 +154,13 @@ def test_delete_confirmation_cancelled(monkeypatch, runner):
 
 def test_delete_service_error(monkeypatch, runner):
     """DeleteModelUseCase.execute raising triggers CLIError."""
+    from unittest.mock import MagicMock
+
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    def mock_execute(self, name):
-        raise RuntimeError("Database error")
-
-    monkeypatch.setattr(
-        "src.cli.commands.delete.DeleteModelUseCase.execute",
-        mock_execute,
-    )
+    mock_container = MagicMock()
+    mock_container.delete_model.execute.side_effect = RuntimeError("Database error")
+    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(
         runner,
@@ -180,15 +178,13 @@ def test_delete_service_error(monkeypatch, runner):
 
 def test_delete_not_found_via_service(monkeypatch, runner):
     """DeleteModelUseCase.execute returning False raises NotFoundError."""
+    from unittest.mock import MagicMock
+
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    def mock_execute(self, name):
-        return False
-
-    monkeypatch.setattr(
-        "src.cli.commands.delete.DeleteModelUseCase.execute",
-        mock_execute,
-    )
+    mock_container = MagicMock()
+    mock_container.delete_model.execute.return_value = False
+    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(
         runner,

@@ -1,18 +1,13 @@
 """Delete command: remove a model from the encyclopedia."""
 
-from typing import Any
+from typing import TYPE_CHECKING
 
 import click
 
-from application.use_cases.delete_model import DeleteModelUseCase
-from database import db
-from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, NotFoundError
 
-
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
+if TYPE_CHECKING:
+    from cli.main import CliContext
 
 
 @click.command("delete")
@@ -30,13 +25,12 @@ def _build_uow() -> SqliteUnitOfWork:
     help="Validate without persisting to database.",
 )
 @click.pass_obj
-def delete_cmd(obj: Any, name: str, confirm_auto: bool, dry_run: bool) -> None:
+def delete_cmd(obj: CliContext, name: str, confirm_auto: bool, dry_run: bool) -> None:
     """Delete a model from the encyclopedia."""
     from src.cli.renderers.human import render_delete_success
     from src.cli.renderers.json import render_json_success
 
-    uow = _build_uow()
-    delete_model = DeleteModelUseCase(uow)
+    delete_model = obj.container.delete_model
 
     # Verify model exists
     if not delete_model.uow.models.exists(name):

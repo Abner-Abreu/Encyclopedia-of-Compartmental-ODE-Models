@@ -3,19 +3,14 @@
 import json as _json
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import click
 
-from application.use_cases.export_models import ExportModelsUseCase
-from database import db
-from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, ExportError
 
-
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
+if TYPE_CHECKING:
+    from cli.main import CliContext
 
 
 @click.command("export")
@@ -27,13 +22,12 @@ def _build_uow() -> SqliteUnitOfWork:
     help="Output file path.",
 )
 @click.pass_obj
-def export_cmd(obj: Any, output: Path) -> None:
+def export_cmd(obj: CliContext, output: Path) -> None:
     """Export all models to a JSON file."""
     from src.cli.renderers.human import render_export_success
     from src.cli.renderers.json import render_json_success
 
-    uow = _build_uow()
-    export_models = ExportModelsUseCase(uow)
+    export_models = obj.container.export_models
 
     try:
         model_infos = export_models.execute()

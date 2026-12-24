@@ -105,14 +105,11 @@ def _invoke(runner, args):
 
 def test_list_service_error(monkeypatch, runner):
     """ListModelsUseCase.execute raising triggers CLIError."""
+    from unittest.mock import MagicMock
 
-    def mock_execute(self, filters=None):
-        raise RuntimeError("Database connection failed")
-
-    monkeypatch.setattr(
-        "src.cli.commands.list.ListModelsUseCase.execute",
-        mock_execute,
-    )
+    mock_container = MagicMock()
+    mock_container.list_models.execute.side_effect = RuntimeError("Database connection failed")
+    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(runner, ["--format", "json", "list"])
     assert result.exit_code != 0

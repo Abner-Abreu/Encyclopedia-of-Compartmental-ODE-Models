@@ -97,13 +97,13 @@
 
 ## Phase 8: DI Composition Root + GUI/CLI Rewiring
 
-- [ ] 8.1 Create `src/container.py`: `build_container(db_path)` → `Container` with all 6 use cases; `SqliteUnitOfWork` with bound repositories
-- [ ] 8.2 Update `src/main.py` (GUI): `container = build_container(); App(root, container)`
-- [ ] 8.3 Update `src/cli/main.py` (CLI): `container = build_container(db_path); ctx.obj = container`
-- [ ] 8.4 Remove all deferred imports in `cli/commands/*` (use cases injected via `ctx.obj`)
-- [ ] 8.5 Update `src/scripts/import_from_json.py` and `export_to_json.py` to use container
-- [ ] 8.6 Remove all `ServiceHandler()` construction from CLI commands, GUI dialogs, scripts
-- [ ] 8.7 Add `--db-path` CLI flag flows through container (testability)
+- [x] 8.1 Create `src/container.py`: `build_container(db_path)` → `Container` with all 6 use cases; `SqliteUnitOfWork` with bound repositories
+- [x] 8.2 Update `src/main.py` (GUI): `container = build_container(); App(root, container)`
+- [x] 8.3 Update `src/cli/main.py` (CLI): `container = build_container(db_path); ctx.obj = container`
+- [x] 8.4 Remove all deferred imports in `cli/commands/*` (use cases injected via `ctx.obj`)
+- [x] 8.5 Update `src/scripts/import_from_json.py` and `export_to_json.py` to use container
+- [x] 8.6 Remove all `ServiceHandler()` construction from CLI commands, GUI dialogs, scripts
+- [x] 8.7 Add `--db-path` CLI flag flows through container (testability)
 
 **DoD:** `grep ServiceHandler src/` → 0 hits; no deferred imports in CLI; tests construct container with in-memory DB — no monkeypatching
 

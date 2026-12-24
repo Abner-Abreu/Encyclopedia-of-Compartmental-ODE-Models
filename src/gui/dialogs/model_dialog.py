@@ -1,7 +1,7 @@
 import tkinter as tk
 from datetime import date
 from tkinter import messagebox
-from typing import Any
+from typing import TYPE_CHECKING
 
 from dtos import (
     ArticleDto,
@@ -12,6 +12,9 @@ from dtos import (
     SituationDto,
 )
 from gui.styles import COLORS, FONTS
+
+if TYPE_CHECKING:
+    from container import Container
 
 
 class ModelDialog:
@@ -32,11 +35,11 @@ class ModelDialog:
         - Column 3: Parameters (scrollable)
 
     All data is collected and assembled into a ModelInfoDto which is then
-    passed to the service layer for creation.
+    passed to the create_model use case for creation.
 
     Attributes:
         master: The parent widget.
-        model_service (Any): The service handler for database operations.
+        container (Container): The DI container with all use cases.
         compartments_cant (int): Number of compartment entries to display.
         params_cant (int): Number of parameter entries to display.
         result (str | None): The name of the created model, or None if cancelled.
@@ -46,7 +49,7 @@ class ModelDialog:
     def __init__(
         self,
         master,
-        model_service: Any,
+        container: Container,
         compartments_cant: int = 1,
         params_cant: int = 1,
     ):
@@ -54,13 +57,13 @@ class ModelDialog:
 
         Args:
             master: The parent widget.
-            model_service: The service handler for database operations.
+            container: The DI container with all use cases.
             compartments_cant: Number of compartment entries to display. Defaults to 1.
             params_cant: Number of parameter entries to display. Defaults to 1.
 
         """
         self.master = master
-        self.model_service = model_service
+        self.container = container
         self.result = None
         self.compartments_cant = compartments_cant
         self.params_cant = params_cant
@@ -483,7 +486,7 @@ class ModelDialog:
 
         """
         try:
-            self.model_service.create_complete(self._generate_model_info())
+            self.container.create_model.execute(self._generate_model_info())
             self.result = self.entry_name.get().strip()
 
             self.window.destroy()

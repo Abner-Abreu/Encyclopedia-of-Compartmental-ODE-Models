@@ -1,7 +1,11 @@
 import tkinter as tk
+from typing import TYPE_CHECKING
 
 from gui.styles import COLORS, SIZES
 from gui.views.model_view import ModelsView
+
+if TYPE_CHECKING:
+    from container import Container
 
 
 class App:
@@ -17,7 +21,7 @@ class App:
 
     Attributes:
         root (tk.Tk): The root Tkinter window.
-        service (Any): The service handler for database operations.
+        container (Container): The DI container with all use cases.
         content_frame (tk.Frame): The main content area where views are displayed.
         views (dict): Cache of created views, keyed by view ID.
 
@@ -28,12 +32,12 @@ class App:
 
     """
 
-    def __init__(self, root, service):
+    def __init__(self, root, container: Container):
         """Initializes the main application window.
 
         Args:
             root: The root Tkinter window.
-            service: The service handler for database operations.
+            container: The DI container with all use cases.
 
         """
         self.root = root
@@ -41,7 +45,7 @@ class App:
         self.root.geometry(f"{SIZES['window_width']}x{SIZES['window_height']}")
         self.root.configure(bg=COLORS["background"])
 
-        self.service = service
+        self.container = container
 
         self._create_widgets()
         self._show_initial_view()
@@ -90,7 +94,7 @@ class App:
 
         if view_id == "models":
             if "models" not in self.views:
-                self.views["models"] = ModelsView(self.content_frame, self.service)
+                self.views["models"] = ModelsView(self.content_frame, self.container)
             else:
                 self.views["models"]._load_all_models()
                 self.views["models"].frame.pack(fill="both", expand=True)

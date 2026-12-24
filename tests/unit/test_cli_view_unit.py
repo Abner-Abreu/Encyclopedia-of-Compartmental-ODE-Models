@@ -119,15 +119,13 @@ def test_view_human_format(runner):
 
 def test_view_service_error(monkeypatch, runner):
     """GetModelDetailsUseCase.execute raising a non-ValueError triggers CLIError."""
+    from unittest.mock import MagicMock
+
     _invoke(runner, ["--format", "json", "add", "--json", MODEL_JSON])
 
-    def mock_execute(self, name):
-        raise RuntimeError("Database error")
-
-    monkeypatch.setattr(
-        "src.cli.commands.view.GetModelDetailsUseCase.execute",
-        mock_execute,
-    )
+    mock_container = MagicMock()
+    mock_container.get_model_details.execute.side_effect = RuntimeError("Database error")
+    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(runner, ["--format", "json", "view", "test_model_01"])
     assert result.exit_code != 0

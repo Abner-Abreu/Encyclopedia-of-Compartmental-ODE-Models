@@ -17,14 +17,9 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
-
-
 def export_all_models(output_path: str) -> bool:
     """Export all models to a JSON file."""
-    uow = _build_uow()
+    uow = SqliteUnitOfWork(db)
     exporter = ExportModelsUseCase(uow)
 
     model_infos = exporter.execute()

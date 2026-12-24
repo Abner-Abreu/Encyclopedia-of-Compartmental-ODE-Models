@@ -2,19 +2,14 @@
 
 import json as _json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING
 
 import click
 
-from application.use_cases.import_models import ImportModelsUseCase
-from database import db
-from infrastructure.database.unit_of_work import SqliteUnitOfWork
 from src.cli.errors import CLIError, ImportError
 
-
-def _build_uow() -> SqliteUnitOfWork:
-    """Build a Unit of Work bound to the shared application database."""
-    return SqliteUnitOfWork(db)
+if TYPE_CHECKING:
+    from cli.main import CliContext
 
 
 @click.command("import")
@@ -26,13 +21,12 @@ def _build_uow() -> SqliteUnitOfWork:
     help="Validate without persisting to database.",
 )
 @click.pass_obj
-def import_cmd(obj: Any, input_path: Path, dry_run: bool) -> None:
+def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
     """Import models from a JSON file."""
     from src.cli.renderers.human import render_import_success
     from src.cli.renderers.json import render_json_success
 
-    uow = _build_uow()
-    import_models = ImportModelsUseCase(uow)
+    import_models = obj.container.import_models
 
     try:
         with open(input_path, encoding="utf-8") as f:
