@@ -4,11 +4,8 @@ Exercises the export command's error-handling paths including exporting to an
 unwritable path and human-format rendering.
 """
 
-import contextlib
 import json
-import os
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
@@ -16,17 +13,6 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database import (
-    Article,
-    Compartment,
-    Data,
-    Model,
-    ModelCompartment,
-    ModelParam,
-    Param,
-    Situation,
-)
-from database.database_config import db
 from src.cli.main import cli
 
 MODEL_A_JSON = (
@@ -40,87 +26,30 @@ MODEL_A_JSON = (
 )
 
 
-@pytest.fixture(autouse=True)
-def temp_database():
-    """Reconfigure the global Peewee database to a temporary SQLite file."""
-    if not db.is_closed():
-        db.close()
-
-    fd, path = tempfile.mkstemp(suffix=".db")
-    os.close(fd)
-
-    try:
-        db.init(path)
-        db.connect()
-        db.create_tables(
-            [
-                Model,
-                Compartment,
-                Param,
-                Article,
-                Situation,
-                Data,
-                ModelCompartment,
-                ModelParam,
-            ]
-        )
-        yield
-    finally:
-        if not db.is_closed():
-            db.drop_tables(
-                [
-                    Model,
-                    Compartment,
-                    Param,
-                    Article,
-                    Situation,
-                    Data,
-                    ModelCompartment,
-                    ModelParam,
-                ]
-            )
-            db.close()
-        with contextlib.suppress(OSError):
-            os.unlink(path)
-
-
 @pytest.fixture
 def runner():
     """Provide a Click CliRunner instance."""
     return CliRunner()
 
 
-def _invoke_add(runner, model_json: str, fmt: str = "json", extra=None):
-    """Invoke the add command."""
-    args = ["--format", fmt, "add", "--json", model_json]
-    if extra:
-        args.extend(extra)
+def _invoke_export(runner, output_path: str, fmt: str = "json"):
+    """Invoke the export command."""
+    args = ["--format", fmt, "export", "--output", output_path]
     return runner.invoke(cli, args)
 
 
-def _parse_json_output(result) -> dict:
-    """Parse Click runner output as JSON."""
-    return json.loads(result.output)
-
-
-# ---------------------------------------------------------------------------
-# export command: write error and human format branches
-# ---------------------------------------------------------------------------
-
-
 def test_export_write_error(runner, tmp_path):
-    """Exporting to an unwritable path raises EXPORT_ERROR."""
-    bad_output = tmp_path / "nonexistent_dir" / "out.json"
-    result = runner.invoke(cli, ["--format", "json", "export", "--output", str(bad_output)])
+    """Exporting to an unwritable path returns a CLI error."""
+    unwritable = tmp_path / "nonexistent_dir" / "export.json"
+    result = _invoke_export(runner, str(unwritable))
     assert result.exit_code != 0
-    output = _parse_json_output(result)
+    output = json.loads(result.output)
     assert output["errors"]["error_code"] == "EXPORT_ERROR"
 
 
 def test_export_human_format(runner, tmp_path):
-    """Export with --format human renders the human success message."""
-    _invoke_add(runner, MODEL_A_JSON)
-    output_file = tmp_path / "out.json"
-    result = runner.invoke(cli, ["--format", "human", "export", "--output", str(output_file)])
+    """Export with human format renders human output."""
+    output_file = tmp_path / "export_human.json"
+    result = _invoke_export(runner, str(output_file), fmt="human")
     assert result.exit_code == 0, result.output
     assert "Exported" in result.output

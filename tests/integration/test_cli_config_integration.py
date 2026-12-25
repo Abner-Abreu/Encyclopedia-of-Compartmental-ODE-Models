@@ -4,77 +4,12 @@ Exercises CLIConfig.load reading db_path, default_format, and max_results_per_pa
 from a TOML configuration file.
 """
 
-import contextlib
-import os
 import sys
-import tempfile
 from pathlib import Path
-
-import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database import (
-    Article,
-    Compartment,
-    Data,
-    Model,
-    ModelCompartment,
-    ModelParam,
-    Param,
-    Situation,
-)
-from database.database_config import db
 from src.cli.config import CLIConfig
-
-
-@pytest.fixture(autouse=True)
-def temp_database():
-    """Reconfigure the global Peewee database to a temporary SQLite file."""
-    if not db.is_closed():
-        db.close()
-
-    fd, path = tempfile.mkstemp(suffix=".db")
-    os.close(fd)
-
-    try:
-        db.init(path)
-        db.connect()
-        db.create_tables(
-            [
-                Model,
-                Compartment,
-                Param,
-                Article,
-                Situation,
-                Data,
-                ModelCompartment,
-                ModelParam,
-            ]
-        )
-        yield
-    finally:
-        if not db.is_closed():
-            db.drop_tables(
-                [
-                    Model,
-                    Compartment,
-                    Param,
-                    Article,
-                    Situation,
-                    Data,
-                    ModelCompartment,
-                    ModelParam,
-                ]
-            )
-            db.close()
-        with contextlib.suppress(OSError):
-            os.unlink(path)
-
-
-# ---------------------------------------------------------------------------
-# config: loading from a TOML file
-# ---------------------------------------------------------------------------
 
 
 def test_cli_config_load_from_toml(tmp_path):
