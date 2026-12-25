@@ -23,7 +23,7 @@ console = Console() if Console else None
 def render_add_success(model_name: str) -> None:
     """Render a success message for model creation."""
     if console:
-        console.print(f"\n[green]✓[/green] Model '{model_name}' created successfully.\n")
+        console.print(f"\n[green]+[/green] Model '{model_name}' created successfully.\n")
     else:
         print(f"Model '{model_name}' created successfully.")
 
@@ -79,7 +79,7 @@ def render_view_human(info: Any) -> None:
 def render_delete_success(model_name: str) -> None:
     """Render a success message for model deletion."""
     if console:
-        console.print(f"\n[green]✓[/green] Model '{model_name}' deleted successfully.\n")
+        console.print(f"\n[green]+[/green] Model '{model_name}' deleted successfully.\n")
     else:
         print(f"Model '{model_name}' deleted successfully.")
 
@@ -87,9 +87,74 @@ def render_delete_success(model_name: str) -> None:
 def render_import_success(file_path: Any) -> None:
     """Render a success message for import."""
     if console:
-        console.print(f"\n[green]✓[/green] Imported models from '{file_path}'.\n")
+        console.print(f"\n[green]+[/green] Imported models from '{file_path}'.\n")
     else:
         print(f"Imported models from '{file_path}'.")
+
+
+def render_import_result(
+    file_path: Any,
+    inserted: int,
+    duplicated: int,
+    invalid: int,
+    total: int,
+    inserted_names: list[str] | None = None,
+    duplicated_names: list[str] | None = None,
+    invalid_names: list[str] | None = None,
+) -> None:
+    """Render an import result summary with color-coded counts and model names.
+
+    Args:
+        file_path: Path of the imported JSON file.
+        inserted: Number of models successfully inserted.
+        duplicated: Number of models skipped because they already exist.
+        invalid: Number of models skipped due to validation errors.
+        total: Total number of model entries processed.
+        inserted_names: Names of inserted models.
+        duplicated_names: Names of duplicated models.
+        invalid_names: Names of invalid models.
+    """
+    inserted_names = inserted_names or []
+    duplicated_names = duplicated_names or []
+    invalid_names = invalid_names or []
+
+    if console:
+        status_color = "green" if inserted == total else "yellow"
+        status_text = "imported" if inserted == total else "partial"
+
+        console.print(
+            f"\n[bold {status_color}]+ Import status: {status_text}[/bold {status_color}]\n"
+        )
+
+        console.print(f"  File: '{file_path}'")
+        console.print(f"  Total models: {total}")
+        console.print(f"  [green]Inserted:[/green] {inserted}")
+        console.print(f"  [yellow]Duplicated:[/yellow] {duplicated}")
+        console.print(f"  [red]Invalid:[/red] {invalid}")
+
+        if inserted_names:
+            console.print("\n  [green]Inserted models:[/green]")
+            for name in inserted_names:
+                console.print(f"    - {name}")
+
+        if duplicated_names:
+            console.print("\n  [yellow]Duplicated models:[/yellow]")
+            for name in duplicated_names:
+                console.print(f"    - {name}")
+
+        if invalid_names:
+            console.print("\n  [red]Invalid models:[/red]")
+            for name in invalid_names:
+                console.print(f"    - {name}")
+
+        console.print()
+    else:
+        parts = [f"Imported {inserted} of {total} model(s) from '{file_path}'"]
+        if duplicated_names:
+            parts.append(f"duplicated: {', '.join(duplicated_names)}")
+        if invalid_names:
+            parts.append(f"invalid: {', '.join(invalid_names)}")
+        print("; ".join(parts) + ".")
 
 
 def render_export_success(file_path: Any, count: int) -> None:
@@ -103,7 +168,7 @@ def render_export_success(file_path: Any, count: int) -> None:
 def render_human_error(error_code: str, message: str, verbose: bool = False) -> None:
     """Render an error message in human-readable format."""
     if console:
-        console.print(f"\n[red]✗[/red] [{error_code}] {message}\n")
+        console.print(f"\n[red]x[/red] [{error_code}] {message}\n")
         if verbose:
             console.print(f"[dim]Verbose: {message}[/dim]\n")
     else:

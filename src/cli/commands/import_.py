@@ -23,7 +23,7 @@ if TYPE_CHECKING:
 @click.pass_obj
 def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
     """Import models from a JSON file."""
-    from cli.renderers.human import render_import_success
+    from cli.renderers.human import render_import_result
     from cli.renderers.json import render_json_success
 
     import_models = obj.container.import_models
@@ -106,15 +106,16 @@ def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
             },
         )
     else:
-        if result.inserted == result.total:
-            render_import_success(input_path)
-        else:
-            parts = [f"Imported {result.inserted} of {result.total} model(s) from '{input_path}'"]
-            if result.duplicated_names:
-                parts.append(f"duplicated: {', '.join(result.duplicated_names)}")
-            if result.invalid_names:
-                parts.append(f"invalid: {', '.join(result.invalid_names)}")
-            click.echo("; ".join(parts) + ".")
+        render_import_result(
+            file_path=str(input_path),
+            inserted=result.inserted,
+            duplicated=result.duplicated,
+            invalid=result.invalid,
+            total=result.total,
+            inserted_names=result.inserted_names,
+            duplicated_names=result.duplicated_names,
+            invalid_names=result.invalid_names,
+        )
 
 
 __all__ = ["import_cmd"]
