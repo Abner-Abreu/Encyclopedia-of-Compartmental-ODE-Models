@@ -15,11 +15,12 @@ import pytest
 from click.testing import CliRunner
 
 # Ensure the project root and src/ are importable so that
-# ``from database import ...`` and ``from src.services import ...`` both work.
+# ``from infrastructure.database.tables import ...`` works.
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database import (
+from infrastructure.database.config import create_database
+from infrastructure.database.tables import (
     Article,
     Compartment,
     Data,
@@ -28,8 +29,8 @@ from database import (
     ModelParam,
     Param,
     Situation,
+    database_proxy,
 )
-from database.database_config import db
 from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
@@ -39,22 +40,21 @@ from src.cli.main import cli
 
 @pytest.fixture(autouse=True)
 def temp_database():
-    """Reconfigure the global Peewee database to a temporary SQLite file.
+    """Reconfigure the Peewee database proxy to a temporary SQLite file.
 
     Ensures each test runs against a clean, isolated database. A temporary
-    file is used (rather than :memory:) because Peewee's ``db.init()`` does
+    file is used (rather than :memory:) because Peewee's database does
     not reliably create a fresh in-memory database on re-initialization.
     """
-    if not db.is_closed():
-        db.close()
-
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
 
+    test_db = create_database(path)
+    database_proxy.initialize(test_db)
+
     try:
-        db.init(path)
-        db.connect()
-        db.create_tables(
+        test_db.connect()
+        test_db.create_tables(
             [
                 Model,
                 Compartment,
@@ -68,20 +68,19 @@ def temp_database():
         )
         yield
     finally:
-        if not db.is_closed():
-            db.drop_tables(
-                [
-                    Model,
-                    Compartment,
-                    Param,
-                    Article,
-                    Situation,
-                    Data,
-                    ModelCompartment,
-                    ModelParam,
-                ]
-            )
-            db.close()
+        test_db.drop_tables(
+            [
+                Model,
+                Compartment,
+                Param,
+                Article,
+                Situation,
+                Data,
+                ModelCompartment,
+                ModelParam,
+            ]
+        )
+        test_db.close()
         with contextlib.suppress(OSError):
             os.unlink(path)
 
