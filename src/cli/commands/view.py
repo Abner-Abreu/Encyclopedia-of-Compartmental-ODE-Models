@@ -5,53 +5,11 @@ from typing import TYPE_CHECKING
 import click
 
 from domain.errors import NotFoundError as DomainNotFoundError
+from infrastructure.mappers import Mapper
 from src.cli.errors import CLIError, NotFoundError
-from src.dtos import (
-    ArticleDto,
-    CompartmentDto,
-    DataDto,
-    ModelInfoDto,
-    ParamInfoDto,
-    SituationDto,
-)
 
 if TYPE_CHECKING:
     from cli.main import CliContext
-
-
-def _to_model_info_dto(info) -> ModelInfoDto:
-    """Convert a domain ``ModelInfo`` aggregate to a ``ModelInfoDto``."""
-    return ModelInfoDto(
-        name=info.name,
-        compartments=[
-            CompartmentDto(name=c.compartment, expression=c.expression) for c in info.compartments
-        ],
-        params=[
-            ParamInfoDto(
-                name=p.param,
-                linear=p.linear,
-                symbol=p.symbol,
-                meaning=p.meaning,
-                min_value=p.min_value,
-                max_value=p.max_value,
-            )
-            for p in info.params
-        ],
-        situation=SituationDto(name=info.situation.name, description=info.situation.description),
-        article=ArticleDto(
-            name=info.article.name, author=info.article.author, date=info.article.date
-        ),
-        data=(
-            DataDto(
-                name=info.data.name,
-                place=info.data.place,
-                date=info.data.date,
-                source=info.data.source,
-            )
-            if info.data is not None
-            else None
-        ),
-    )
 
 
 @click.command("view")
@@ -63,6 +21,7 @@ def view_cmd(obj: CliContext, name: str) -> None:
     from src.cli.renderers.json import render_json_view
 
     get_model_details = obj.container.get_model_details
+    mapper = Mapper()
 
     try:
         info = get_model_details.execute(name)
@@ -77,7 +36,7 @@ def view_cmd(obj: CliContext, name: str) -> None:
             verbose_detail=str(exc),
         ) from exc
 
-    dto = _to_model_info_dto(info)
+    dto = mapper.to_model_info_dto(info)
 
     if obj.format == "json":
         render_json_view(command="view", model_info=dto)

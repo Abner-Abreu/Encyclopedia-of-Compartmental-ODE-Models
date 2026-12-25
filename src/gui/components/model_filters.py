@@ -1,6 +1,6 @@
 import tkinter as tk
 
-from dtos import FiltersDto
+from domain.model_filters import ModelFilters as DomainModelFilters
 from gui.styles import COLORS, FONTS
 
 
@@ -204,14 +204,15 @@ class ModelFilters:
         self._clear_filters()
         self._apply_filters()
 
-    def _get_filters(self) -> FiltersDto:
-        """Collects all filter values into a FiltersDto object.
+    def _get_filters(self) -> DomainModelFilters:
+        """Collects all filter values into a ModelFilters object.
 
         Returns:
-            FiltersDto: A DTO containing all current filter values.
+            DomainModelFilters: A value object containing all current
+                filter values.
 
         """
-        return FiltersDto(
+        return DomainModelFilters(
             name_contains=self.entry_name.get().strip(),
             parameter_contains=self.entry_parameter.get().strip(),
             compartment_contains=self.entry_compartment.get().strip(),

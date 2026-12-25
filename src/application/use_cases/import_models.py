@@ -3,8 +3,7 @@
 from datetime import date
 from typing import TYPE_CHECKING
 
-from application.use_cases.create_model import CreateModelUseCase
-from dtos import (
+from application.dtos import (
     ArticleDto,
     CompartmentDto,
     DataDto,
@@ -12,6 +11,7 @@ from dtos import (
     ParamInfoDto,
     SituationDto,
 )
+from application.use_cases.create_model import CreateModelUseCase
 
 if TYPE_CHECKING:
     from domain.unit_of_work import AbstractUnitOfWork

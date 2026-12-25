@@ -3,9 +3,9 @@
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from domain.model_filters import ModelFilters
     from domain.models.model import Model as DomainModel
     from domain.unit_of_work import AbstractUnitOfWork
-    from dtos import FiltersDto
 
 
 class ListModelsUseCase:
@@ -14,11 +14,12 @@ class ListModelsUseCase:
     def __init__(self, uow: AbstractUnitOfWork) -> None:
         self.uow = uow
 
-    def execute(self, filters: FiltersDto | None = None) -> list[DomainModel]:
+    def execute(self, filters: ModelFilters | None = None) -> list[DomainModel]:
         """Return models matching ``filters``, ordered by name ascending.
 
         Args:
-            filters: Optional :class:`~dtos.FiltersDto` with filter criteria.
+            filters: Optional :class:`~domain.model_filters.ModelFilters`
+                with filter criteria.
 
         Returns:
             A list of :class:`~domain.models.model.Model` domain entities.

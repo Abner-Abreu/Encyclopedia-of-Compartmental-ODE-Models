@@ -29,7 +29,7 @@ from .base import SqliteRepository
 if TYPE_CHECKING:
     from collections.abc import Sequence
 
-    from dtos import FiltersDto
+    from domain.model_filters import ModelFilters
 
 
 class SqliteModelRepository(SqliteRepository[DomainModel], ModelRepository):
@@ -67,7 +67,7 @@ class SqliteModelRepository(SqliteRepository[DomainModel], ModelRepository):
     # Model-specific queries
     # ------------------------------------------------------------------
 
-    def find_filtered(self, filters: FiltersDto | None) -> Sequence[DomainModel]:
+    def find_filtered(self, filters: ModelFilters | None) -> Sequence[DomainModel]:
         """Return models matching ``filters``, ordered by name ascending.
 
         Mirrors the query logic previously in ``ModelService.to_list``:

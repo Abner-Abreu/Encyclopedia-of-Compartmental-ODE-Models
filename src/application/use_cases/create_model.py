@@ -10,8 +10,8 @@ from typing import TYPE_CHECKING
 from domain.errors import ValidationError as DomainValidationError
 
 if TYPE_CHECKING:
+    from application.dtos import ModelInfoDto
     from domain.unit_of_work import AbstractUnitOfWork
-    from dtos import ModelInfoDto
 
 from domain.models.article import Article as DomainArticle
 from domain.models.compartment import Compartment as DomainCompartment
