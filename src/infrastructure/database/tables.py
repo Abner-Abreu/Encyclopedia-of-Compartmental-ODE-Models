@@ -6,8 +6,8 @@ All Peewee ORM models live here so that the :mod:`domain` and
 Models bind to a :class:`~peewee.DatabaseProxy` at import time so that
 the concrete database can be supplied later by the composition root
 (:func:`container.build_container`) or by standalone scripts
-(:mod:`scripts.database_config`).  This avoids a global database
-singleton.
+(:mod:`scripts.import_from_json` and :mod:`scripts.export_to_json`).
+This avoids a global database singleton.
 """
 
 from peewee import (
@@ -119,9 +119,9 @@ class Model(BaseModel):
     name and can be associated with multiple related entities:
         - Compartments (through ModelCompartment)
         - Parameters (through ModelParam)
-        - Articles (through ModelArticle)
-        - Situations (through ModelSituation)
-        - Data (through ModelData)
+        - Article (direct foreign key)
+        - Situation (direct foreign key)
+        - Data (optional direct foreign key)
 
     The model name serves as its primary key and must be unique across
     the entire system.
