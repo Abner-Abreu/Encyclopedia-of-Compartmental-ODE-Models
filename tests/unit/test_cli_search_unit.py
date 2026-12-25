@@ -17,6 +17,7 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
+from cli.main import cli
 from infrastructure.database.config import create_database
 from infrastructure.database.tables import (
     Article,
@@ -29,7 +30,6 @@ from infrastructure.database.tables import (
     Situation,
     database_proxy,
 )
-from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures

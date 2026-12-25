@@ -17,6 +17,8 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
+from cli.errors import CLIError, NotFoundError, ValidationError
+from cli.main import EXIT_SUCCESS, cli, handle_error, main
 from infrastructure.database.config import create_database
 from infrastructure.database.tables import (
     Article,
@@ -29,8 +31,6 @@ from infrastructure.database.tables import (
     Situation,
     database_proxy,
 )
-from src.cli.errors import CLIError, NotFoundError, ValidationError
-from src.cli.main import EXIT_SUCCESS, cli, handle_error, main
 
 # ---------------------------------------------------------------------------
 # Fixtures

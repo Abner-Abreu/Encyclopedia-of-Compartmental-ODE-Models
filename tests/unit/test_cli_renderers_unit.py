@@ -17,6 +17,8 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
+from cli.renderers import human
+from cli.renderers import json as json_renderer
 from infrastructure.database.config import create_database
 from infrastructure.database.tables import (
     Article,
@@ -29,8 +31,6 @@ from infrastructure.database.tables import (
     Situation,
     database_proxy,
 )
-from src.cli.renderers import human
-from src.cli.renderers import json as json_renderer
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -168,7 +168,7 @@ def test_json_render_view_with_data(monkeypatch, runner):
     """render_json_view includes data section when model_info.data exists (line 129)."""
     from click.testing import CliRunner
 
-    from src.cli.main import cli
+    from cli.main import cli
 
     MODEL_JSON_WITH_DATA = (
         '{"name": "test_model_data",'

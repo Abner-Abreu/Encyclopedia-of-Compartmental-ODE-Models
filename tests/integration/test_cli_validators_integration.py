@@ -11,8 +11,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from src.cli.errors import ValidationError
-from src.cli.validators.cli_validators import (
+from cli.errors import ValidationError
+from cli.validators.cli_validators import (
     validate_bounds,
     validate_compartment_name,
     validate_date,

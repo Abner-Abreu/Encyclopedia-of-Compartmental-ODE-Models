@@ -16,6 +16,7 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
+from cli.main import cli
 from infrastructure.database.config import create_database
 from infrastructure.database.tables import (
     Article,
@@ -28,7 +29,6 @@ from infrastructure.database.tables import (
     Situation,
     database_proxy,
 )
-from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -108,7 +108,7 @@ def test_list_service_error(monkeypatch, runner):
 
     mock_container = MagicMock()
     mock_container.list_models.execute.side_effect = RuntimeError("Database connection failed")
-    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
+    monkeypatch.setattr("cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(runner, ["--format", "json", "list"])
     assert result.exit_code != 0

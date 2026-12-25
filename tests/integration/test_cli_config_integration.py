@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from src.cli.config import CLIConfig
+from cli.config import CLIConfig
 
 
 def test_cli_config_load_from_toml(tmp_path):

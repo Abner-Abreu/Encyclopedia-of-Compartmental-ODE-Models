@@ -12,8 +12,8 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from src.cli.errors import ValidationError
-from src.cli.main import cli, handle_error
+from cli.errors import ValidationError
+from cli.main import cli, handle_error
 
 
 @pytest.fixture
