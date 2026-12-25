@@ -4,6 +4,11 @@
 each backed by a single :class:`~infrastructure.database.unit_of_work.SqliteUnitOfWork`
 bound to the given database path (or an in-memory database when ``None``).
 
+The concrete Peewee database is created here and bound to the
+:class:`~peewee.DatabaseProxy` in :mod:`infrastructure.database.tables`, so
+all ORM model classes use this database for queries.  This is the single
+place where the database is created; no other module creates or replaces it.
+
 This is the single place where domain repositories, infrastructure
 implementations, and application use cases are wired together.  Both the
 CLI and the GUI obtain their use cases from here via dependency injection.
@@ -24,7 +29,29 @@ from application.use_cases import (
     ListModelsUseCase,
 )
 from infrastructure.database.config import create_database
+from infrastructure.database.tables import (
+    Article,
+    Compartment,
+    Data,
+    Model,
+    ModelCompartment,
+    ModelParam,
+    Param,
+    Situation,
+    database_proxy,
+)
 from infrastructure.database.unit_of_work import SqliteUnitOfWork
+
+TABLES = [
+    Model,
+    Compartment,
+    Param,
+    Article,
+    Situation,
+    Data,
+    ModelCompartment,
+    ModelParam,
+]
 
 
 @dataclass(frozen=True)
@@ -59,7 +86,19 @@ def build_container(db_path: Path | str | None = None) -> Container:
         A :class:`Container` with all six use cases, each backed by the
         same :class:`~infrastructure.database.unit_of_work.SqliteUnitOfWork`.
     """
-    database = create_database(db_path)
+    # Use the already-initialized proxy database (e.g., from test fixtures)
+    # so that the UoW and the model classes bound to the proxy share the
+    # same database connection.  Otherwise create a fresh one and bind it
+    # to the proxy here — this is the single place the database is created.
+    if database_proxy.obj is not None:
+        database = database_proxy.obj
+    else:
+        database = create_database(db_path)
+        database_proxy.initialize(database)
+        if database.is_closed():
+            database.connect()
+        database.create_tables(TABLES)
+
     uow = SqliteUnitOfWork(database)
 
     return Container(

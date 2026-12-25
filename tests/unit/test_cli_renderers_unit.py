@@ -17,7 +17,8 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database import (
+from infrastructure.database.config import create_database
+from infrastructure.database.tables import (
     Article,
     Compartment,
     Data,
@@ -26,8 +27,8 @@ from database import (
     ModelParam,
     Param,
     Situation,
+    database_proxy,
 )
-from database.database_config import db
 from src.cli.renderers import human
 from src.cli.renderers import json as json_renderer
 
@@ -38,17 +39,16 @@ from src.cli.renderers import json as json_renderer
 
 @pytest.fixture(autouse=True)
 def temp_database():
-    """Reconfigure the global Peewee database to a temporary SQLite file."""
-    if not db.is_closed():
-        db.close()
-
+    """Reconfigure the Peewee database proxy to a temporary SQLite file."""
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
 
+    test_db = create_database(path)
+    database_proxy.initialize(test_db)
+
     try:
-        db.init(path)
-        db.connect()
-        db.create_tables(
+        test_db.connect()
+        test_db.create_tables(
             [
                 Model,
                 Compartment,
@@ -62,20 +62,19 @@ def temp_database():
         )
         yield
     finally:
-        if not db.is_closed():
-            db.drop_tables(
-                [
-                    Model,
-                    Compartment,
-                    Param,
-                    Article,
-                    Situation,
-                    Data,
-                    ModelCompartment,
-                    ModelParam,
-                ]
-            )
-            db.close()
+        test_db.drop_tables(
+            [
+                Model,
+                Compartment,
+                Param,
+                Article,
+                Situation,
+                Data,
+                ModelCompartment,
+                ModelParam,
+            ]
+        )
+        test_db.close()
         with contextlib.suppress(OSError):
             os.unlink(path)
 

@@ -3,83 +3,27 @@
 Tests the full CLI flow end-to-end using temporary SQLite databases,
 including search filtering, JSON import, JSON export, and
 import/export round-trip data preservation.
+
+Database setup is provided by the autouse `temp_database` fixture in
+conftest.py, which binds the Peewee DatabaseProxy to a temporary file.
 """
 
-import contextlib
 import json
-import os
 import sys
-import tempfile
 from pathlib import Path
-
-import pytest
-from click.testing import CliRunner
 
 # Ensure the project root and src/ are importable.
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from database import (
-    Article,
-    Compartment,
-    Data,
-    Model,
-    ModelCompartment,
-    ModelParam,
-    Param,
-    Situation,
-)
-from database.database_config import db
+import pytest
+from click.testing import CliRunner
+
 from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture(autouse=True)
-def temp_database():
-    """Reconfigure the global Peewee database to a temporary SQLite file."""
-    if not db.is_closed():
-        db.close()
-
-    fd, path = tempfile.mkstemp(suffix=".db")
-    os.close(fd)
-
-    try:
-        db.init(path)
-        db.connect()
-        db.create_tables(
-            [
-                Model,
-                Compartment,
-                Param,
-                Article,
-                Situation,
-                Data,
-                ModelCompartment,
-                ModelParam,
-            ]
-        )
-        yield
-    finally:
-        if not db.is_closed():
-            db.drop_tables(
-                [
-                    Model,
-                    Compartment,
-                    Param,
-                    Article,
-                    Situation,
-                    Data,
-                    ModelCompartment,
-                    ModelParam,
-                ]
-            )
-            db.close()
-            db.close()
-        with contextlib.suppress(OSError):
-            os.unlink(path)
 
 
 @pytest.fixture

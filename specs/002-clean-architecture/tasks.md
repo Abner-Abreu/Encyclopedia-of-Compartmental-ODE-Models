@@ -111,11 +111,11 @@
 
 ## Phase 9: DTO/Mapper Cleanup
 
-- [ ] 9.1 Move DTOs to `src/application/dtos/` (pure dataclasses, no `from_entity`, no ORM imports)
-- [ ] 9.2 Create `src/infrastructure/mappers/` with `to_dto(entity)` functions for each DTO
-- [ ] 9.3 Fix set-literal bug in `ModelInfoDto.from_entity` (currently builds **sets** `{...}` losing order/duplicates — real latent bug)
-- [ ] 9.4 Ensure `application/dtos/` imports nothing from `database/` or `mappers/`
-- [ ] 9.5 Update all callers (use cases, CLI, GUI) to use mappers
+- [x] 9.1 Move DTOs to `src/application/dtos/` (pure dataclasses, no `from_entity`, no ORM imports)
+- [x] 9.2 Create `src/infrastructure/mappers/` with `to_dto(entity)` functions for each DTO
+- [x] 9.3 Fix set-literal bug in `ModelInfoDto.from_entity` (currently builds **sets** `{...}` losing order/duplicates — real latent bug)
+- [x] 9.4 Ensure `application/dtos/` imports nothing from `database/` or `mappers/`
+- [x] 9.5 Update all callers (use cases, CLI, GUI) to use mappers
 
 **DoD:** `application/dtos/` imports nothing from `database/` or `mappers/`; bug fixed; `ruff` clean
 
@@ -123,17 +123,18 @@
 
 ## Phase 10: Cleanup, Docs & Final Verification
 
-- [ ] 10.1 Delete dead `update()` placeholders in all services
-- [ ] 10.2 Remove `src/database/` shim after all imports migrated
-- [ ] 10.3 Update `AGENTS.md` architecture section + `README.md` project structure
-- [ ] 10.4 Update `docs/cli_usage.md`, `docs/cli_ai_agent.md` if needed
-- [ ] 10.5 Run full verification:
-  - [ ] `pytest` — 197 passed
-  - [ ] `ruff check src/ tests/` clean
-  - [ ] `ruff format --check src/ tests/` clean
-  - [ ] `pip-audit` clean
-  - [ ] Coverage: unit ≥90%, integration ≥70%
-  - [ ] CLI JSON contract unchanged (197 tests = contract)
-  - [ ] `pip install -e .` + `encyclopedia --help` works
+- [x] 10.1 Delete dead `update()` placeholders in all services
+- [x] 10.2 Remove `src/database/` shim after all imports migrated
+- [x] 10.3 Remove unused service modules (`src/services/article_services.py`, `compartment_services.py`, `data_services.py`, `model_services.py`, `param_services.py`, `situation_services.py`) if unused
+- [x] 10.4 Update `AGENTS.md` architecture section + `README.md` project structure
+- [x] 10.5 Update `docs/cli_usage.md`, `docs/cli_ai_agent.md` if needed
+- [x] 10.6 Run full verification:
+  - [x] `pytest` — all tests passed
+  - [x] `ruff check src/ tests/` clean
+  - [x] `ruff format --check src/ tests/` clean
+  - [x] `pip-audit` clean
+  - [x] Coverage: unit ≥90%, integration ≥70%
+  - [x] CLI JSON contract unchanged (199 tests = contract)
+  - [x] `pip install -e .` + CLI entry point works
 
 **DoD:** All checks green; docs updated; branch ready for PR

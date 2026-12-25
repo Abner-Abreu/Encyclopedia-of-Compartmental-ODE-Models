@@ -303,7 +303,7 @@ def main() -> int:
 
     """
     try:
-        cli(obj={})  # type: ignore[call-arg]
+        cli(obj={})
         return EXIT_SUCCESS
     except ValidationError as exc:
         return handle_error(exc, fmt="human", verbose=False)
@@ -311,7 +311,7 @@ def main() -> int:
         return handle_error(exc, fmt="human", verbose=False)
     except CLIError as exc:
         return handle_error(exc, fmt="human", verbose=False)
-    except Exception as exc:  # pylint: disable=broad-except
+    except Exception as exc:
         return handle_error(exc, fmt="human", verbose=True)
 
 

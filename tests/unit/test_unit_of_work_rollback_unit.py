@@ -26,7 +26,9 @@ from application.dtos import (
     SituationDto,
 )
 from application.use_cases.create_model import CreateModelUseCase
-from database import (
+from domain.errors import DuplicateError
+from infrastructure.database.config import create_database
+from infrastructure.database.tables import (
     Article,
     Compartment,
     Data,
@@ -35,9 +37,8 @@ from database import (
     ModelParam,
     Param,
     Situation,
+    database_proxy,
 )
-from database.database_config import db
-from domain.errors import DuplicateError
 from infrastructure.database.unit_of_work import SqliteUnitOfWork
 
 TABLES = [
@@ -55,21 +56,19 @@ TABLES = [
 @pytest.fixture
 def database():
     """Temporary SQLite database with all tables created."""
-    if not db.is_closed():
-        db.close()
-
     fd, path = tempfile.mkstemp(suffix=".db")
     os.close(fd)
 
-    db.init(path)
-    db.connect()
-    db.create_tables(TABLES)
+    test_db = create_database(path)
+    database_proxy.initialize(test_db)
+
+    test_db.connect()
+    test_db.create_tables(TABLES)
     try:
-        yield db
+        yield test_db
     finally:
-        if not db.is_closed():
-            db.drop_tables(TABLES)
-            db.close()
+        test_db.drop_tables(TABLES)
+        test_db.close()
         with contextlib.suppress(OSError):
             os.unlink(path)
 
@@ -92,7 +91,7 @@ def test_rollback_failed_create_leaves_zero_rows(database):
         data=None,
     )
 
-    uow = SqliteUnitOfWork(db)
+    uow = SqliteUnitOfWork(database)
     use_case = CreateModelUseCase(uow)
 
     model_info = ModelInfoDto(

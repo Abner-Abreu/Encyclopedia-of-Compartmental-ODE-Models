@@ -9,8 +9,6 @@ from dataclasses import dataclass
 
 from platformdirs import user_config_path, user_documents_path
 
-from database import init_db
-
 APP_NAME = "Encyclopedia Of Compartmental ODE Models"
 DEFAULT_DB_FILENAME = "encyclopedia.db"
 DEFAULT_MAX_RESULTS = 50
@@ -68,9 +66,6 @@ class CLIConfig:
             db_dir = user_documents_path() / APP_NAME
             db_dir.mkdir(parents=True, exist_ok=True)
             db_path = str(db_dir / DEFAULT_DB_FILENAME)
-
-        # Initialize the database
-        init_db()
 
         return cls(
             db_path=db_path,

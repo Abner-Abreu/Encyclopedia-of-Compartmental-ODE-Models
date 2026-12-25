@@ -21,8 +21,8 @@ class ModelFilters:
         - Clear: Resets all text fields
         - Show All: Resets all fields and clears the linear checkbox
 
-    The filters are collected into a FiltersDto and passed to the
-    on_filter callback when Search is clicked or Show All is pressed.
+    The filters are collected into a :class:`~domain.model_filters.ModelFilters`
+    and passed to the on_filter callback when Search is clicked or Show All is pressed.
 
     Attributes:
         master: The parent widget.
@@ -43,7 +43,8 @@ class ModelFilters:
         Args:
             master: The parent widget.
             on_filter: Callback function called when filters are applied.
-                The callback receives a FiltersDto as its argument.
+                The callback receives a :class:`~domain.model_filters.ModelFilters`
+                as its argument.
             on_clear: Optional callback function called when filters are cleared.
 
         """

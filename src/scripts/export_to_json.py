@@ -9,9 +9,7 @@ from pathlib import Path
 src_path = Path(__file__).parent.parent
 sys.path.insert(0, str(src_path))
 
-from application.use_cases.export_models import ExportModelsUseCase  # noqa: E402
-from database import db  # noqa: E402
-from infrastructure.database.unit_of_work import SqliteUnitOfWork  # noqa: E402
+from container import build_container  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -19,8 +17,8 @@ logger = logging.getLogger(__name__)
 
 def export_all_models(output_path: str) -> bool:
     """Export all models to a JSON file."""
-    uow = SqliteUnitOfWork(db)
-    exporter = ExportModelsUseCase(uow)
+    container = build_container()
+    exporter = container.export_models
 
     model_infos = exporter.execute()
 
@@ -106,10 +104,6 @@ def main():
     path = Path(output_path)
     if path.suffix == "":
         output_path = str(path.with_suffix(".json"))
-
-    from database import init_db
-
-    init_db()
 
     success = export_all_models(output_path)
 

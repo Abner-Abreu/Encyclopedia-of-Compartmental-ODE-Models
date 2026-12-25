@@ -8,9 +8,7 @@ from pathlib import Path
 src_path = Path(__file__).parent.parent
 sys.path.insert(0, str(src_path))
 
-from application.use_cases.import_models import ImportModelsUseCase  # noqa: E402
-from database import db  # noqa: E402
-from infrastructure.database.unit_of_work import SqliteUnitOfWork  # noqa: E402
+from container import build_container  # noqa: E402
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -18,8 +16,8 @@ logger = logging.getLogger(__name__)
 
 def import_from_file(filepath: str) -> bool:
     """Imports data from JSON file."""
-    uow = SqliteUnitOfWork(db)
-    importer = ImportModelsUseCase(uow)
+    container = build_container()
+    importer = container.import_models
 
     path = Path(filepath)
     if not path.exists():
@@ -36,10 +34,6 @@ def main():
     if len(sys.argv) < 2:
         print("Usage: python import_from_json.py <path_to_json>")
         sys.exit(1)
-
-    from database import init_db
-
-    init_db()
 
     filepath = sys.argv[1]
     success = import_from_file(filepath)

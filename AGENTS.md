@@ -6,15 +6,17 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 
 ## Repository Structure
 
-- src/database/ — Peewee entities and DB configuration
-- src/dtos/ — dataclasses
-- src/gui/ — graphical user interface
-- src/services/ — business logic
-- src/scripts/ — I/O automations
+- src/domain/ — pure domain entities, errors, and repository protocols (zero I/O, no Peewee)
+- src/application/ — use cases and DTOs; depends only on domain
+- src/infrastructure/ — Peewee tables, repository implementations, Unit of Work, mappers
+- src/container.py — composition root; builds all use cases with bound repositories
+- src/gui/ — graphical user interface (Tkinter)
+- src/gui/main.py — GUI entry point
+- src/scripts/ — I/O automations (import/export)
 - src/cli/ — command line interface (Click-based, dual human/AI interface)
-- src/gui/main.py — entry point (GUI)
-- tests/unit/ — unit tests
-- tests/integration/ — integration tests
+- src/cli/main.py — CLI entry point
+- tests/unit/ — unit tests (in-memory SQLite)
+- tests/integration/ — integration tests (temporary SQLite fixtures)
 - data/ — example datasets (read-only) + generated model JSONs
 - docs/ — project documentation
 - .opencode/skill/ — agent skills (e.g., pdf_to_ode_json.md for PDF to JSON conversion)

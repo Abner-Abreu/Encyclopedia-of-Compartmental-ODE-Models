@@ -3,15 +3,18 @@
 All Peewee ORM models live here so that the :mod:`domain` and
 :mod:`application` layers remain free of Peewee imports.
 
-This module consolidates the table classes that previously lived in
-``src/database/*.py``.  They are imported by the repository
-implementations in :mod:`infrastructure.database.repositories`.
+Models bind to a :class:`~peewee.DatabaseProxy` at import time so that
+the concrete database can be supplied later by the composition root
+(:func:`container.build_container`) or by standalone scripts
+(:mod:`scripts.import_from_json` and :mod:`scripts.export_to_json`).
+This avoids a global database singleton.
 """
 
 from peewee import (
     BooleanField,
     CharField,
     CompositeKey,
+    DatabaseProxy,
     DateField,
     DoubleField,
     ForeignKeyField,
@@ -19,14 +22,14 @@ from peewee import (
     TextField,
 )
 
-from .config import db
+database_proxy = DatabaseProxy()
 
 
 class BaseModel(Model):
     """Base Peewee model that binds every table to the application database."""
 
     class Meta:
-        database = db
+        database = database_proxy
 
 
 class Article(BaseModel):
@@ -65,9 +68,8 @@ class Data(BaseModel):
     """Represents a model's experimental data in the encyclopedia.
 
     A data is associated with one or more models through the
-    ModelData relationship table. Each data must have a unique
-    name, a place where it was obtained and a date when it was
-    obtained.
+    ModelData relationship table. Each data must have a unique name,
+    a place where it was obtained and a date when it was obtained.
     """
 
     name = CharField(max_length=100, primary_key=True)
@@ -84,8 +86,7 @@ class Param(BaseModel):
     """Represents a model's param in the encyclopedia.
 
     A param is associated with one or more models through the
-    ModelParam relationship table. Each param must have a unique
-    name.
+    ModelParam relationship table. Each param must have a unique name.
     """
 
     name = CharField(max_length=100, primary_key=True)
@@ -118,9 +119,9 @@ class Model(BaseModel):
     name and can be associated with multiple related entities:
         - Compartments (through ModelCompartment)
         - Parameters (through ModelParam)
-        - Articles (through ModelArticle)
-        - Situations (through ModelSituation)
-        - Data (through ModelData)
+        - Article (direct foreign key)
+        - Situation (direct foreign key)
+        - Data (optional direct foreign key)
 
     The model name serves as its primary key and must be unique across
     the entire system.
