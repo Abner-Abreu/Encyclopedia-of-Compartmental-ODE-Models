@@ -104,18 +104,21 @@ AI agents should use `--format json` for all interactions.
 
 For a complete AI agent integration guide, see `docs/cli_ai_agent.md`.
 
+> [!NOTE]
+> Global flags must be placed **before** the subcommand. Use `encyclopedia --format json <command> ...`, not `encyclopedia <command> ... --format json`.
+
 ### Key commands for agents
 
 | Command | Purpose | Key flags |
 | --------- | --------- | ----------- |
 | `encyclopedia --help-json` | Discover commands and parameters | None |
 | `encyclopedia add --json '...'` | Create a model non-interactively | `--json`, `--dry-run`, `--confirm-auto` |
-| `encyclopedia list --format json` | List models with filters | `--name-contains`, `--parameter-contains`, `--compartment-contains`, `--situation-contains`, `--article-contains`, `--all-linear`, `--page`, `--limit` |
-| `encyclopedia view <name> --format json` | View full model details | None |
-| `encyclopedia delete <name> --confirm-auto --format json` | Delete a model | `--confirm-auto`, `--dry-run` |
-| `encyclopedia search ... --format json` | Search models | Same filters as `list` |
-| `encyclopedia import <file> --format json` | Import models from JSON | `--dry-run` |
-| `encyclopedia export --output <file> --format json` | Export all models | `--output` / `-o` |
+| `encyclopedia --format json list` | List models with filters | `--name-contains`, `--parameter-contains`, `--compartment-contains`, `--situation-contains`, `--article-contains`, `--all-linear`, `--page`, `--limit` |
+| `encyclopedia --format json view <name>` | View full model details | None |
+| `encyclopedia --format json delete <name> --confirm-auto` | Delete a model | `--confirm-auto`, `--dry-run` |
+| `encyclopedia --format json search ...` | Search models | Same filters as `list` |
+| `encyclopedia --format json import <file>` | Import models from JSON | `--dry-run` |
+| `encyclopedia --format json export --output <file>` | Export all models | `--output` / `-o` |
 
 ### Output schema
 
