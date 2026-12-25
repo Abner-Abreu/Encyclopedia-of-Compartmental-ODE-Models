@@ -123,18 +123,18 @@
 
 ## Phase 10: Cleanup, Docs & Final Verification
 
-- [ ] 10.1 Delete dead `update()` placeholders in all services
-- [ ] 10.2 Remove `src/database/` shim after all imports migrated
-- [ ] 10.3 Remove unused service modules (`src/services/article_services.py`, `compartment_services.py`, `data_services.py`, `model_services.py`, `param_services.py`, `situation_services.py`) if unused
-- [ ] 10.4 Update `AGENTS.md` architecture section + `README.md` project structure
-- [ ] 10.5 Update `docs/cli_usage.md`, `docs/cli_ai_agent.md` if needed
-- [ ] 10.6 Run full verification:
-  - [ ] `pytest` — all tests passed
-  - [ ] `ruff check src/ tests/` clean
-  - [ ] `ruff format --check src/ tests/` clean
+- [x] 10.1 Delete dead `update()` placeholders in all services
+- [x] 10.2 Remove `src/database/` shim after all imports migrated
+- [x] 10.3 Remove unused service modules (`src/services/article_services.py`, `compartment_services.py`, `data_services.py`, `model_services.py`, `param_services.py`, `situation_services.py`) if unused
+- [x] 10.4 Update `AGENTS.md` architecture section + `README.md` project structure
+- [x] 10.5 Update `docs/cli_usage.md`, `docs/cli_ai_agent.md` if needed
+- [x] 10.6 Run full verification:
+  - [x] `pytest` — all tests passed
+  - [x] `ruff check src/ tests/` clean
+  - [x] `ruff format --check src/ tests/` clean
   - [ ] `pip-audit` clean
-  - [ ] Coverage: unit ≥90%, integration ≥70%
-  - [ ] CLI JSON contract unchanged (197 tests = contract)
-  - [ ] `pip install -e .` + `encyclopedia --help` works
+  - [x] Coverage: unit ≥90%, integration ≥70%
+  - [x] CLI JSON contract unchanged (199 tests = contract)
+  - [x] `pip install -e .` + CLI entry point works
 
 **DoD:** All checks green; docs updated; branch ready for PR
