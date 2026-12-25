@@ -18,6 +18,13 @@ import pytest
 # Ensure src/ is importable (mirrors tests/integration/conftest.py).
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
+from application.dtos import (
+    ArticleDto,
+    CompartmentDto,
+    ModelInfoDto,
+    ParamInfoDto,
+    SituationDto,
+)
 from application.use_cases.create_model import CreateModelUseCase
 from database import (
     Article,
@@ -31,13 +38,6 @@ from database import (
 )
 from database.database_config import db
 from domain.errors import DuplicateError
-from dtos import (
-    ArticleDto,
-    CompartmentDto,
-    ModelInfoDto,
-    ParamInfoDto,
-    SituationDto,
-)
 from infrastructure.database.unit_of_work import SqliteUnitOfWork
 
 TABLES = [
