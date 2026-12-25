@@ -28,12 +28,26 @@ class ImportResult:
         duplicated: Number of models skipped because they already exist.
         invalid: Number of models skipped due to validation or parse errors.
         total: Total number of model entries processed.
+        inserted_names: Names of models successfully inserted.
+        duplicated_names: Names of models skipped because they already exist.
+        invalid_names: Names of models skipped due to validation or parse errors.
     """
 
     inserted: int = 0
     duplicated: int = 0
     invalid: int = 0
     total: int = 0
+    inserted_names: list[str] = None
+    duplicated_names: list[str] = None
+    invalid_names: list[str] = None
+
+    def __post_init__(self) -> None:
+        if self.inserted_names is None:
+            self.inserted_names = []
+        if self.duplicated_names is None:
+            self.duplicated_names = []
+        if self.invalid_names is None:
+            self.invalid_names = []
 
     @property
     def success(self) -> bool:
@@ -76,16 +90,21 @@ class ImportModelsUseCase:
 
         for model_data in data["models"]:
             result.total += 1
+            model_name = model_data.get("name", "").strip() or f"model[{result.total - 1}]"
             try:
                 model_info = self._parse_model_data(model_data)
                 if create_model.execute(model_info):
                     result.inserted += 1
+                    result.inserted_names.append(model_info.name)
                 else:
                     result.invalid += 1
+                    result.invalid_names.append(model_name)
             except DuplicateError:
                 result.duplicated += 1
+                result.duplicated_names.append(model_name)
             except Exception:
                 result.invalid += 1
+                result.invalid_names.append(model_name)
 
         return result
 

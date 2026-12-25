@@ -81,12 +81,12 @@ def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
         )
 
     if not result.success:
-        # Nothing was inserted — all models were duplicates or invalid.
-        raise CLIError(
-            f"Import failed: {result.duplicated} duplicated, "
-            f"{result.invalid} invalid out of {result.total} total model(s).",
-            error_code="IMPORT_FAILED",
-        )
+        parts = [f"Import failed: {result.total} total model(s), 0 inserted"]
+        if result.duplicated_names:
+            parts.append(f"duplicated: {', '.join(result.duplicated_names)}")
+        if result.invalid_names:
+            parts.append(f"invalid: {', '.join(result.invalid_names)}")
+        raise CLIError("; ".join(parts) + ".", error_code="IMPORT_FAILED")
 
     status = "imported" if result.inserted == result.total else "partial"
 
@@ -100,17 +100,21 @@ def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
                 "duplicated": result.duplicated,
                 "invalid": result.invalid,
                 "total": result.total,
+                "inserted_names": result.inserted_names,
+                "duplicated_names": result.duplicated_names,
+                "invalid_names": result.invalid_names,
             },
         )
     else:
         if result.inserted == result.total:
             render_import_success(input_path)
         else:
-            click.echo(
-                f"Imported {result.inserted} of {result.total} model(s) from "
-                f"'{input_path}' ({result.duplicated} duplicated, "
-                f"{result.invalid} invalid)."
-            )
+            parts = [f"Imported {result.inserted} of {result.total} model(s) from '{input_path}'"]
+            if result.duplicated_names:
+                parts.append(f"duplicated: {', '.join(result.duplicated_names)}")
+            if result.invalid_names:
+                parts.append(f"invalid: {', '.join(result.invalid_names)}")
+            click.echo("; ".join(parts) + ".")
 
 
 __all__ = ["import_cmd"]
