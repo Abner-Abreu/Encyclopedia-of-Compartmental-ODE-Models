@@ -5,8 +5,8 @@ from typing import TYPE_CHECKING
 
 import click
 
+from cli.errors import CLIError
 from domain.model_filters import ModelFilters
-from src.cli.errors import CLIError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -82,8 +82,8 @@ def search_cmd(
     all_linear: bool,
 ) -> None:
     """Search models matching the given criteria."""
-    from src.cli.renderers.human import render_list_human
-    from src.cli.renderers.json import render_json_list
+    from cli.renderers.human import render_list_human
+    from cli.renderers.json import render_json_list
 
     list_models = obj.container.list_models
 

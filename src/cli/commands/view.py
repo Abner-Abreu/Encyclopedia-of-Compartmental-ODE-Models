@@ -4,9 +4,9 @@ from typing import TYPE_CHECKING
 
 import click
 
+from cli.errors import CLIError, NotFoundError
 from domain.errors import NotFoundError as DomainNotFoundError
 from infrastructure.mappers import Mapper
-from src.cli.errors import CLIError, NotFoundError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -17,8 +17,8 @@ if TYPE_CHECKING:
 @click.pass_obj
 def view_cmd(obj: CliContext, name: str) -> None:
     """View full details of a model."""
-    from src.cli.renderers.human import render_view_human
-    from src.cli.renderers.json import render_json_view
+    from cli.renderers.human import render_view_human
+    from cli.renderers.json import render_json_view
 
     get_model_details = obj.container.get_model_details
     mapper = Mapper()

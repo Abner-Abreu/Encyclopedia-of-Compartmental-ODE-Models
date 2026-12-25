@@ -37,11 +37,10 @@ import sys
 
 import click
 
+from cli import __version__
+from cli.config import CLIConfig
+from cli.errors import CLIError, NotFoundError, ValidationError
 from container import build_container
-
-from . import __version__
-from .config import CLIConfig
-from .errors import CLIError, NotFoundError, ValidationError
 
 # ---------------------------------------------------------------------------
 # Exit codes
@@ -269,13 +268,13 @@ def cli(
 def register_commands() -> None:
     """Import and register all CLI commands with the main group."""
     # Import here to avoid circular imports
-    from src.cli.commands.add import add_cmd
-    from src.cli.commands.delete import delete_cmd
-    from src.cli.commands.export import export_cmd
-    from src.cli.commands.import_ import import_cmd
-    from src.cli.commands.list import list_cmd
-    from src.cli.commands.search import search_cmd
-    from src.cli.commands.view import view_cmd
+    from cli.commands.add import add_cmd
+    from cli.commands.delete import delete_cmd
+    from cli.commands.export import export_cmd
+    from cli.commands.import_ import import_cmd
+    from cli.commands.list import list_cmd
+    from cli.commands.search import search_cmd
+    from cli.commands.view import view_cmd
 
     cli.add_command(add_cmd)
     cli.add_command(list_cmd)

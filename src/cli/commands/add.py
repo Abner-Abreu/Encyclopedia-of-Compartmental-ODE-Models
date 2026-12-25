@@ -17,8 +17,8 @@ from application.dtos import (
     ParamInfoDto,
     SituationDto,
 )
+from cli.errors import CLIError, ServiceError, ValidationError
 from domain.errors import DuplicateError
-from src.cli.errors import CLIError, ServiceError, ValidationError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -69,8 +69,8 @@ def _parse_date(value: str) -> date:
 @click.pass_obj
 def add_cmd(obj: CliContext, json_input: str | None, dry_run: bool, confirm_auto: bool) -> None:
     """Add a new model to the encyclopedia."""
-    from src.cli.renderers.human import render_add_success
-    from src.cli.renderers.json import render_json_success
+    from cli.renderers.human import render_add_success
+    from cli.renderers.json import render_json_success
 
     create_model = obj.container.create_model
 
@@ -95,7 +95,7 @@ def add_cmd(obj: CliContext, json_input: str | None, dry_run: bool, confirm_auto
 
     if dry_run:
         if obj.format == "json":
-            from src.cli.renderers.json import render_json_success
+            from cli.renderers.json import render_json_success
 
             render_json_success(
                 command="add",
