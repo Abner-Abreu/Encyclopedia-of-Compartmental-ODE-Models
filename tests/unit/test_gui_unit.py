@@ -166,6 +166,20 @@ class TestApp:
         assert "models" in app.views
         assert app.content_frame.winfo_children()
 
+    def test_switch_view_cached_calls_load_all_models(self, root, container, monkeypatch):
+        """_switch_view with cached view calls _load_all_models instead of creating new view."""
+        from gui.app import App
+
+        app = App(root, container)
+        assert "models" in app.views
+
+        loaded = []
+        monkeypatch.setattr(app.views["models"], "_load_all_models", lambda: loaded.append(True))
+
+        app._switch_view("models")
+
+        assert len(loaded) == 1
+
 
 # ---------------------------------------------------------------------------
 # gui/views/model_view.py tests
