@@ -1,16 +1,10 @@
 """Database connection factory.
 
-Replaces the old import-time ``database_config.py`` singleton that
-performed filesystem I/O (``mkdir``) at import time and held a global
-``SqliteDatabase`` instance.
-
 :func:`create_database` builds a fresh :class:`peewee.SqliteDatabase`
 bound to a given path (or an in-memory database when ``path`` is
-``None``), with no side effects at import time.  A module-level
-:data:`db` default instance is provided so that transitional code and
-tests that import ``database.database_config.db`` keep working; new code
-should obtain a database via :func:`create_database` and the Unit of
-Work (see :mod:`infrastructure.database.unit_of_work`).
+``None``), with no side effects at import time.  New code should obtain
+a database via :func:`create_database` and the Unit of Work (see
+:mod:`infrastructure.database.unit_of_work`).
 """
 
 from typing import TYPE_CHECKING
@@ -50,16 +44,9 @@ def create_database(db_path: str | Path | None = None) -> SqliteDatabase:
     )
 
 
-# Default database instance shared by the temporary ``database`` shim.
-# Constructing a SqliteDatabase performs no filesystem I/O (the file is
-# only opened on :meth:`connect`), so importing this module has no
-# import-time side effects.
-db = create_database(DEFAULT_DB_PATH)
-
 __all__ = [
     "APP_NAME",
     "DEFAULT_DB_FILENAME",
     "DEFAULT_DB_PATH",
     "create_database",
-    "db",
 ]
