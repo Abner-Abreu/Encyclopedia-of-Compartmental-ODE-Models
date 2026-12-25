@@ -231,16 +231,17 @@ Features are developed from specs living in `specs/NNN-<feature>/` with `require
 ## Project Structure
 
 ```
-src/database/   — Peewee entities and DB configuration
-src/dtos/       — dataclasses
-src/gui/        — graphical user interface (Tkinter)
-src/services/   — business logic
-src/scripts/    — I/O automations (import/export)
-src/cli/        — command line interface (Click-based, dual human/AI interface)
-src/gui/main.py     — entry point (GUI)
-tests/unit/     — unit tests (in-memory SQLite)
+src/domain/        — pure domain entities, errors, repository protocols (zero I/O, no Peewee)
+src/application/   — use cases and DTOs; depends only on domain
+src/infrastructure/— Peewee tables, repository implementations, Unit of Work, mappers
+src/container.py   — composition root; builds all use cases with bound repositories
+src/gui/           — graphical user interface (Tkinter)
+src/scripts/       — I/O automations (import/export)
+src/cli/           — command line interface (Click-based, dual human/AI interface)
+src/gui/main.py    — entry point (GUI)
+tests/unit/        — unit tests (in-memory SQLite)
 tests/integration/ — integration tests (temporary SQLite fixtures)
-data/           — example datasets (read-only) + generated model JSONs
-docs/           — project documentation
-specs/          — feature specifications (requirements, design, tasks)
+data/              — example datasets (read-only) + generated model JSONs
+docs/              — project documentation
+specs/             — feature specifications (requirements, design, tasks)
 ```
