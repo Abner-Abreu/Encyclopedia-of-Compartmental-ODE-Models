@@ -152,7 +152,8 @@ def test_import_human_format(runner):
             ["--format", "human", "import", path],
         )
         assert result.exit_code == 0, result.output
-        assert "Imported" in result.output
+        assert "Import status:" in result.output
+        assert "Inserted: 1" in result.output
     finally:
         os.unlink(path)
 
