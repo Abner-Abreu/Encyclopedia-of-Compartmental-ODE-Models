@@ -85,12 +85,17 @@ Available commands:
 | `encyclopedia import` | Import models from JSON |
 | `encyclopedia export` | Export all models to JSON |
 
+> [!NOTE]
+> Global flags must be placed **before** the subcommand. For example:
+> `encyclopedia --format json add --json '...'` works,
+> but `encyclopedia add --json '...' --format json` does not.
+
 Global flags: `--format json`, `--db-path`, `--verbose`, `--quiet`, `--config`, `--help-json`
 
 Example — add a model via JSON:
 
 ```bash
-encyclopedia add --json '{"name":"model_sir_01", ...}' --format json
+encyclopedia --format json add --json '{"name":"model_sir_01", ...}'
 ```
 
 For a complete AI agent integration guide, see `docs/cli_ai_agent.md`.
@@ -113,7 +118,7 @@ Instead of entering data manually through the UI, you can use the CLI or the scr
 ### Import Models from JSON
 
 ```bash
-encyclopedia import <input_path> --format json
+encyclopedia --format json import <input_path>
 ```
 
 Or using the script:
@@ -125,7 +130,7 @@ python src/scripts/import_from_json.py <input_path>
 Example:
 
 ```bash
-encyclopedia import data/import.json --format json
+encyclopedia --format json import data/import_example.json
 ```
 
 The JSON file must contain a `"models"` array with one or more model objects. See the example in [`data/import_example.json`](data/import_example.json).
@@ -133,7 +138,7 @@ The JSON file must contain a `"models"` array with one or more model objects. Se
 ### Export Models to JSON
 
 ```bash
-encyclopedia export --output <output_path> --format json
+encyclopedia --format json export --output <output_path>
 ```
 
 Or using the script:
