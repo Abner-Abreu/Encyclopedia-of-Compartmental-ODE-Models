@@ -252,7 +252,7 @@ def cli(
 
     cfg = CLIConfig.load(config_path=config)
     ctx.obj = CliContext(
-        db_path=cfg.db_path,
+        db_path=db_path or cfg.db_path,
         fmt=format or cfg.default_format,
         verbose=verbose,
         quiet=quiet,
