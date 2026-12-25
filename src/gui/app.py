@@ -89,12 +89,14 @@ class App:
             method is called to refresh the data before displaying it.
 
         """
+        if view_id == "models" and "models" in self.views:
+            # View is cached: refresh data and repack without destroying.
+            self.views["models"]._load_all_models()
+            self.views["models"].frame.pack(fill="both", expand=True)
+            return
+
         for widget in self.content_frame.winfo_children():
             widget.destroy()
 
         if view_id == "models":
-            if "models" not in self.views:
-                self.views["models"] = ModelsView(self.content_frame, self.container)
-            else:
-                self.views["models"]._load_all_models()
-                self.views["models"].frame.pack(fill="both", expand=True)
+            self.views["models"] = ModelsView(self.content_frame, self.container)
