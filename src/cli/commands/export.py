@@ -7,7 +7,7 @@ from typing import TYPE_CHECKING
 
 import click
 
-from src.cli.errors import CLIError, ExportError
+from cli.errors import CLIError, ExportError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -24,8 +24,8 @@ if TYPE_CHECKING:
 @click.pass_obj
 def export_cmd(obj: CliContext, output: Path) -> None:
     """Export all models to a JSON file."""
-    from src.cli.renderers.human import render_export_success
-    from src.cli.renderers.json import render_json_success
+    from cli.renderers.human import render_export_success
+    from cli.renderers.json import render_json_success
 
     export_models = obj.container.export_models
 

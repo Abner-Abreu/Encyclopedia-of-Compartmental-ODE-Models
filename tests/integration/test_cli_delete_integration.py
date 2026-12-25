@@ -13,7 +13,7 @@ from click.testing import CliRunner
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
-from src.cli.main import cli
+from cli.main import cli
 
 MODEL_A_JSON = (
     '{"name": "model_alpha_01",'

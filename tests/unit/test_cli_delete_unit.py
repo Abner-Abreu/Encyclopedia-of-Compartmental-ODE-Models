@@ -17,6 +17,7 @@ from click.testing import CliRunner
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
+from cli.main import cli
 from infrastructure.database.config import create_database
 from infrastructure.database.tables import (
     Article,
@@ -29,7 +30,6 @@ from infrastructure.database.tables import (
     Situation,
     database_proxy,
 )
-from src.cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures
@@ -159,7 +159,7 @@ def test_delete_service_error(monkeypatch, runner):
 
     mock_container = MagicMock()
     mock_container.delete_model.execute.side_effect = RuntimeError("Database error")
-    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
+    monkeypatch.setattr("cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(
         runner,
@@ -183,7 +183,7 @@ def test_delete_not_found_via_service(monkeypatch, runner):
 
     mock_container = MagicMock()
     mock_container.delete_model.execute.return_value = False
-    monkeypatch.setattr("src.cli.main.build_container", lambda db_path=None: mock_container)
+    monkeypatch.setattr("cli.main.build_container", lambda db_path=None: mock_container)
 
     result = _invoke(
         runner,

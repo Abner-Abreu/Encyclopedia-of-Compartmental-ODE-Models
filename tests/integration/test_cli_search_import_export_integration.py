@@ -19,7 +19,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 import pytest
 from click.testing import CliRunner
 
-from src.cli.main import cli
+from cli.main import cli
 
 # ---------------------------------------------------------------------------
 # Fixtures

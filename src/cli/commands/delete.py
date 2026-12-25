@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 import click
 
-from src.cli.errors import CLIError, NotFoundError
+from cli.errors import CLIError, NotFoundError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -27,8 +27,8 @@ if TYPE_CHECKING:
 @click.pass_obj
 def delete_cmd(obj: CliContext, name: str, confirm_auto: bool, dry_run: bool) -> None:
     """Delete a model from the encyclopedia."""
-    from src.cli.renderers.human import render_delete_success
-    from src.cli.renderers.json import render_json_success
+    from cli.renderers.human import render_delete_success
+    from cli.renderers.json import render_json_success
 
     delete_model = obj.container.delete_model
 

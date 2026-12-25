@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING
 
 import click
 
-from src.cli.errors import CLIError, ImportError
+from cli.errors import CLIError, ImportError
 
 if TYPE_CHECKING:
     from cli.main import CliContext
@@ -23,8 +23,8 @@ if TYPE_CHECKING:
 @click.pass_obj
 def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
     """Import models from a JSON file."""
-    from src.cli.renderers.human import render_import_success
-    from src.cli.renderers.json import render_json_success
+    from cli.renderers.human import render_import_success
+    from cli.renderers.json import render_json_success
 
     import_models = obj.container.import_models
 

@@ -8,7 +8,7 @@ import re
 from datetime import date
 from typing import Any
 
-from src.cli.errors import ValidationError
+from cli.errors import ValidationError
 
 MIN_NAME_LENGTH = 8
 NAME_PATTERN = re.compile(r"^[a-z][a-z0-9_]*$")  # snake_case starting with letter
