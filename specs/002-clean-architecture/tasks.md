@@ -132,7 +132,7 @@
   - [x] `pytest` — all tests passed
   - [x] `ruff check src/ tests/` clean
   - [x] `ruff format --check src/ tests/` clean
-  - [ ] `pip-audit` clean
+  - [x] `pip-audit` clean
   - [x] Coverage: unit ≥90%, integration ≥70%
   - [x] CLI JSON contract unchanged (199 tests = contract)
   - [x] `pip install -e .` + CLI entry point works
