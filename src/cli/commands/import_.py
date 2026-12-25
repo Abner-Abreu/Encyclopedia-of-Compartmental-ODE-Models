@@ -72,27 +72,45 @@ def import_cmd(obj: CliContext, input_path: Path, dry_run: bool) -> None:
             click.echo(f"[DRY-RUN] Import validated successfully for '{input_path}'.")
         return
 
-    try:
-        success = import_models.execute(data)
-    except Exception as exc:
-        raise ImportError(
-            f"Import failed: {exc}",
-            verbose_detail=str(exc),
-        ) from exc
+    result = import_models.execute(data)
 
-    if not success:
+    if result.total == 0:
         raise CLIError(
-            "Import completed with errors. Check output for details.",
-            error_code="PARTIAL_IMPORT",
+            "Import file contains no models to import.",
+            error_code="NO_MODELS",
         )
+
+    if not result.success:
+        # Nothing was inserted — all models were duplicates or invalid.
+        raise CLIError(
+            f"Import failed: {result.duplicated} duplicated, "
+            f"{result.invalid} invalid out of {result.total} total model(s).",
+            error_code="IMPORT_FAILED",
+        )
+
+    status = "imported" if result.inserted == result.total else "partial"
 
     if obj.format == "json":
         render_json_success(
             command="import",
-            data={"file": str(input_path), "status": "imported"},
+            data={
+                "file": str(input_path),
+                "status": status,
+                "inserted": result.inserted,
+                "duplicated": result.duplicated,
+                "invalid": result.invalid,
+                "total": result.total,
+            },
         )
     else:
-        render_import_success(input_path)
+        if result.inserted == result.total:
+            render_import_success(input_path)
+        else:
+            click.echo(
+                f"Imported {result.inserted} of {result.total} model(s) from "
+                f"'{input_path}' ({result.duplicated} duplicated, "
+                f"{result.invalid} invalid)."
+            )
 
 
 __all__ = ["import_cmd"]

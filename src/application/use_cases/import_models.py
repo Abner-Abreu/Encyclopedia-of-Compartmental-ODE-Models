@@ -1,5 +1,6 @@
 """Use case: import models from a parsed JSON dictionary."""
 
+from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING
 
@@ -12,9 +13,32 @@ from application.dtos import (
     SituationDto,
 )
 from application.use_cases.create_model import CreateModelUseCase
+from domain.errors import DuplicateError
 
 if TYPE_CHECKING:
     from domain.unit_of_work import AbstractUnitOfWork
+
+
+@dataclass
+class ImportResult:
+    """Result of importing models from a JSON dictionary.
+
+    Attributes:
+        inserted: Number of models successfully inserted.
+        duplicated: Number of models skipped because they already exist.
+        invalid: Number of models skipped due to validation or parse errors.
+        total: Total number of model entries processed.
+    """
+
+    inserted: int = 0
+    duplicated: int = 0
+    invalid: int = 0
+    total: int = 0
+
+    @property
+    def success(self) -> bool:
+        """True if at least one model was inserted successfully."""
+        return self.inserted > 0
 
 
 class ImportModelsUseCase:
@@ -29,35 +53,41 @@ class ImportModelsUseCase:
     def __init__(self, uow: AbstractUnitOfWork) -> None:
         self.uow = uow
 
-    def execute(self, data: dict) -> bool:
+    def execute(self, data: dict) -> ImportResult:
         """Import every model described in ``data``.
+
+        Each model is processed independently within its own transaction, so
+        a failure on one model does not prevent the others from being
+        inserted.
 
         Args:
             data: Parsed JSON dictionary with a ``"models"`` key containing
                 a list of model entry dictionaries.
 
         Returns:
-            ``True`` when every model imported successfully, ``False`` when
-            any model failed.
+            An :class:`ImportResult` with counts of inserted, duplicated,
+            invalid, and total models.
         """
         if "models" not in data:
-            return False
+            return ImportResult()
 
         create_model = CreateModelUseCase(self.uow)
-        success_count = 0
-        error_count = 0
+        result = ImportResult()
 
         for model_data in data["models"]:
+            result.total += 1
             try:
                 model_info = self._parse_model_data(model_data)
                 if create_model.execute(model_info):
-                    success_count += 1
+                    result.inserted += 1
                 else:
-                    error_count += 1
+                    result.invalid += 1
+            except DuplicateError:
+                result.duplicated += 1
             except Exception:
-                error_count += 1
+                result.invalid += 1
 
-        return error_count == 0
+        return result
 
     # ------------------------------------------------------------------
     # Parsing helpers
