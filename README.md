@@ -1,36 +1,104 @@
 # Encyclopedia of Compartmental ODE Models
 
-Desktop application for managing compartmental ODE models with their parameters, compartments, and associated scientific literature.
+Desktop application (Python 3.14+) for managing compartmental ODE models, their parameters, compartments, and associated scientific literature. The project stores and processes ODE models to support Symbolic Regression, both classic and ML-based. It provides both a graphical user interface (GUI) and a command-line interface (CLI).
 
 ## Stack
 
-- Python 3.14
-- SQLite + Peewee ORM
-- Tkinter GUI
+- Python 3.14 or higher
+- [SQLite](https://www.sqlite.org/) + [Peewee](https://peewee.readthedocs.io/) (ORM)
+- [Tkinter](https://docs.python.org/3/library/tkinter.html) (GUI)
+- [Click](https://click.palletsprojects.com/) (CLI framework)
+- [Rich](https://rich.readthedocs.io/) (human-readable CLI output with tables and colors)
+- [Pydantic](https://docs.pydantic.dev/) (data validation and settings management)
 
 ## Requirements
 
 - Python 3.14 or higher
 - pip
 
+### Python dependencies
+
+| Package | Minimum version | Purpose |
+| --------- | ----------------- | --------- |
+| peewee | 4.1.2 | ORM for database access |
+| platformdirs | 4.11.0 | Resolve OS-appropriate data directories |
+| click | 8.1.0 | CLI framework |
+| rich | 13.0.0 | Rich terminal output (tables, colors) |
+| pydantic | 2.0.0 | Data validation and settings |
+
 ## Installation
+
 ```bash
 git clone https://github.com/Abner-Abreu/Encyclopedia-of-Compartmental-ODE-Models.git
 ```
+
 ```bash
 cd Encyclopedia-of-Compartmental-ODE-Models
 ```
+
 ```bash
 pip install -r requirements.txt
 ```
+
 > [!NOTE]
-> You can skip installing ```requirements.txt``` if you have already installed:
-> - ```peewee 4.1.2 or higher```
-> - ```platformdirs 4.11.0 or higher```
+> You can skip installing `requirements.txt` if you already have:
+>
+> - `peewee 4.1.2 or higher`
+> - `platformdirs 4.11.0 or higher`
+> - `click 8.1.0 or higher`
+> - `rich 13.0.0 or higher`
+> - `pydantic 2.0.0 or higher`
+
+To install the CLI entry point (`encyclopedia` command):
 
 ```bash
-python main.py
+pip install -e .
 ```
+
+## Running the Application
+
+### GUI
+
+```bash
+python -m src.gui.main
+```
+
+The GUI uses Tkinter and supports adding, searching, viewing, and deleting models through a graphical interface.
+
+### CLI (Command Line Interface)
+
+The CLI provides a dual interface (human-readable + JSON) for managing ODE models. AI agents should use `--format json`.
+
+```bash
+encyclopedia --help
+```
+
+Available commands:
+
+| Command | Purpose |
+| --------- | --------- |
+| `encyclopedia add` | Create a model non-interactively |
+| `encyclopedia list` | List models with filters |
+| `encyclopedia view` | View full model details |
+| `encyclopedia delete` | Delete a model |
+| `encyclopedia search` | Search models |
+| `encyclopedia import` | Import models from JSON |
+| `encyclopedia export` | Export all models to JSON |
+
+> [!NOTE]
+> Global flags must be placed **before** the subcommand. For example:
+> `encyclopedia --format json add --json '...'` works,
+> but `encyclopedia add --json '...' --format json` does not.
+
+Global flags: `--format json`, `--db-path`, `--verbose`, `--quiet`, `--config`, `--help-json`
+
+Example — add a model via JSON:
+
+```bash
+encyclopedia --format json add --json '{"name":"model_sir_01", ...}'
+```
+
+For a complete AI agent integration guide, see `docs/cli_ai_agent.md`.
 
 ## Database Location
 
@@ -43,58 +111,45 @@ The database file (`encyclopedia.db`) is automatically created in your **Documen
 > [!NOTE]
 > The database is created automatically on first run. No manual setup is required.
 
-## Usage
+## Import and Export
 
-### Adding a New Model
-
-1. Click **"Add Model"** in the main view
-2. Enter the number of compartments and parameters
-3. Click **"Continue"**
-4. Fill in the complete model data in the dialog:
-  - Model name
-  - Situation details
-  - Article information
-  - Compartment details (name and expression)
-  - Parameter details (name, symbol, meaning, linearity)
-  - Optional data entry
-5. Click **"Save"**
-
-### Searching Models
-
-- Use the **"Search"** panel to filter models by:
-  - Model Name
-  - Parameter
-  - Compartment
-  - Situation
-  - Article
-- Check "Only models with all linear parameters"
-- Click **"Search"** to apply filters
-- Click **"Clear"** to reset text fields
-- Click **"Show All"** to reset all filters
-
-### Managing Models
-
-- **Right-click** a row for context menu options:
-  - **Delete**: Remove the model and all its associations
-  - **View Details**: Display complete model information
- 
-## Import and Export Scripts
-
-Instead of entering the data manually and accessing it using the UI, you can use the scripts that are located in [`src/scripts`](src/scripts) to automate it.
+Instead of entering data manually through the UI, you can use the CLI or the scripts in [`src/scripts`](src/scripts) to automate it.
 
 ### Import Models from JSON
+
+```bash
+encyclopedia --format json import <input_path>
+```
+
+Or using the script:
 
 ```bash
 python src/scripts/import_from_json.py <input_path>
 ```
 
 Example:
-```bash
-python src/scripts/import_from_json.py data/import.json
-```
-#### JSON Structure for Import
 
-The JSON file must contain a "models" array with one or more model objects:
+```bash
+encyclopedia --format json import data/import_example.json
+```
+
+The JSON file must contain a `"models"` array with one or more model objects. See the example in [`data/import_example.json`](data/import_example.json).
+
+### Export Models to JSON
+
+```bash
+encyclopedia --format json export --output <output_path>
+```
+
+Or using the script:
+
+```bash
+python src/scripts/export_to_json.py <output_path>
+```
+
+## Data Model / JSON Schema
+
+Models are imported from and exported to JSON. The top-level object contains a `"models"` array:
 
 ```json
 {
@@ -127,7 +182,9 @@ The JSON file must contain a "models" array with one or more model objects:
           "name": "PARAM_NAME",
           "linear": true,
           "symbol": "alpha",
-          "meaning": "Parameter meaning for this model"
+          "meaning": "Parameter meaning for this model",
+          "min_value": 0,
+          "max_value": 100
         }
       ]
     }
@@ -136,33 +193,60 @@ The JSON file must contain a "models" array with one or more model objects:
 ```
 
 Fields:
-- name (required): Unique model identifier
-- situation (required): Associated situation
-- article (required): Associated article
-- data (optional): Experimental data entry
-- compartments (required): List of compartments with expressions
-- params (required): List of parameters with linearity, symbol, and meaning
 
-Date format: YYYY-MM-DD (ISO 8601)
-All names must contain at least 8 characters and using ```UPPERCASE``` or ```snake_case``` is recommended except for the article title.
+- `name` (required): Unique model identifier, snake_case, 8–100 chars
+- `situation` (required): Associated situation with `name` and `description`
+- `article` (required): Associated article with `name`, `author`, and `date` (ISO 8601)
+- `data` (optional): Experimental data entry with `name`, `place`, `source`, `date`
+- `compartments` (required, non-empty): List with `name` (8–100 chars) and `expression`
+- `params` (required, non-empty): List with `name` (8–100 chars), `linear`, `symbol`, `meaning`, and optional `min_value`/`max_value` (min ≤ max)
 
-> [!NOTE]
-> An example of JSON ready to import can be found in [`data/import_example.json`](data/import_example.json)
+An example file ready to import is at [`data/import_example.json`](data/import_example.json).
 
-### Export Models to JSON
+## Testing
 
 ```bash
-python src/scripts/export_to_json.py <output_path>
+# All tests
+pytest -v
+
+# Unit tests only (in-memory SQLite)
+pytest tests/unit -v
+
+# Integration tests only (temporary SQLite fixtures)
+pytest tests/integration -v
+
+# Single test
+pytest tests/unit/test_<name>.py -v
 ```
-Example:
 
-```bash
-python src/scripts/export_to_json.py data/export.json
+### Test Conventions
+
+- Naming: `test_<unit>_<scenario>_<expected>`
+- File suffix: `_unit` for `tests/unit/`, `_integration` for `tests/integration/`
+- Type hints required always; Google-style docstrings
+- Minimum coverage: unit ≥ 90%, integration ≥ 70%
+- Before commit: `pytest` and `pip-audit` must pass
+
+See `AGENTS.md` for full coding standards, guardrails, and PR instructions.
+
+## Spec-Driven Development
+
+Features are developed from specs living in `specs/NNN-<feature>/` with `requirements.md`, `design.md`, and `tasks.md`. Before implementing a feature, read the corresponding spec files and follow `tasks.md` in order.
+
+## Project Structure
+
 ```
->[!NOTE]
-> The output format is similar to the input format, adding export
-> datetime and number of models
-
-## Logging
-
-Logs are output to the console with INFO, WARNING, and ERROR levels.
+src/domain/        — pure domain entities, errors, repository protocols (zero I/O, no Peewee)
+src/application/   — use cases and DTOs; depends only on domain
+src/infrastructure/— Peewee tables, repository implementations, Unit of Work, mappers
+src/container.py   — composition root; builds all use cases with bound repositories
+src/gui/           — graphical user interface (Tkinter)
+src/scripts/       — I/O automations (import/export)
+src/cli/           — command line interface (Click-based, dual human/AI interface)
+src/gui/main.py    — entry point (GUI)
+tests/unit/        — unit tests (in-memory SQLite)
+tests/integration/ — integration tests (temporary SQLite fixtures)
+data/              — example datasets (read-only) + generated model JSONs
+docs/              — project documentation
+specs/             — feature specifications (requirements, design, tasks)
+```

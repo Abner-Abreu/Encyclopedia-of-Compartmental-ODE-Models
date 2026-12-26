@@ -36,37 +36,49 @@
           "name": "heat_transfer",
           "linear": true,
           "symbol": "alpha",
-          "meaning": "Heat transfer coefficient from external source to core (W/m2K)"
+          "meaning": "Heat transfer coefficient from external source to core (W/m2K)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "dissipation",
           "linear": true,
           "symbol": "beta",
-          "meaning": "Heat dissipation coefficient from core to environment (1/s)"
+          "meaning": "Heat dissipation coefficient from core to environment (1/s)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "coupling",
           "linear": true,
           "symbol": "gamma",
-          "meaning": "Thermal coupling coefficient between core and surface (1/s)"
+          "meaning": "Thermal coupling coefficient between core and surface (1/s)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "radiation",
           "linear": false,
           "symbol": "delta",
-          "meaning": "Non-linear surface radiation coefficient depending on T_s^4 (1/s)"
+          "meaning": "Non-linear surface radiation coefficient depending on T_s^4 (1/s)",
+          "min_value": 0,
+          "max_value": null
         },
         {
-          "name": "ambient",
+          "name": "ambient_exchange",
           "linear": true,
           "symbol": "epsilon",
-          "meaning": "Ambient heat exchange coefficient with surroundings (1/s)"
+          "meaning": "Ambient heat exchange coefficient with surroundings (1/s)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "external_absorption",
           "linear": false,
           "symbol": "zeta",
-          "meaning": "Non-linear external heat absorption factor depending on Q_ext^2"
+          "meaning": "Non-linear external heat absorption factor depending on Q_ext^2",
+          "min_value": 0,
+          "max_value": null
         }
       ]
     },
@@ -102,19 +114,25 @@
           "name": "forward_reaction",
           "linear": true,
           "symbol": "k1",
-          "meaning": "Forward reaction rate constant (1/s)"
+          "meaning": "Forward reaction rate constant (1/s)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "reverse_reaction",
           "linear": true,
           "symbol": "k2",
-          "meaning": "Reverse reaction rate constant (1/s)"
+          "meaning": "Reverse reaction rate constant (1/s)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "decay_constant",
           "linear": false,
           "symbol": "k3",
-          "meaning": "Non-linear byproduct decay constant (L/mol·s)"
+          "meaning": "Non-linear byproduct decay constant (L/mol·s)",
+          "min_value": 0,
+          "max_value": null
         }
       ]
     },
@@ -154,19 +172,25 @@
           "name": "transmission_rate",
           "linear": false,
           "symbol": "beta",
-          "meaning": "Transmission rate (contacts per day)"
+          "meaning": "Transmission rate (contacts per day)",
+          "min_value": 0,
+          "max_value": 1
         },
         {
           "name": "recovery_rate",
           "linear": true,
           "symbol": "gamma",
-          "meaning": "Recovery rate (1/days)"
+          "meaning": "Recovery rate (1/days)",
+          "min_value": 0,
+          "max_value": null
         },
         {
           "name": "population_size",
           "linear": true,
           "symbol": "N",
-          "meaning": "Total population size"
+          "meaning": "Total population size",
+          "min_value": 1,
+          "max_value": null
         }
       ]
     }

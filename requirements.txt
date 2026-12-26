@@ -1,0 +1,14 @@
+# ORM for database
+peewee>=4.1.2
+# Necessary to get DB_PATH
+platformdirs>=4.11.0
+
+# CLI framework
+click>=8.1.0
+# Human-readable output (tables, colors)
+rich>=13.0.0
+# Data validation and settings management
+pydantic>=2.0.0
+
+# Linting and formatting (dev)
+ruff>=0.17.8

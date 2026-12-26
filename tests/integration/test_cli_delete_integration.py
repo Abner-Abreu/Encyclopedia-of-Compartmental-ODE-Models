@@ -1,0 +1,81 @@
+"""Integration tests for the delete command: not-found and dry-run branches.
+
+Exercises the delete command's error-handling paths including deleting a
+nonexistent model (JSON and human formats) and dry-run human output.
+"""
+
+import json
+import sys
+from pathlib import Path
+
+import pytest
+from click.testing import CliRunner
+
+sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
+
+from cli.main import cli
+
+MODEL_A_JSON = (
+    '{"name": "model_alpha_01",'
+    '"situation": {"name": "sit_alpha", "description": "Alpha situation"},'
+    '"article": {"name": "art_alpha", "author": "Test Author", "date": "2024-01-01"},'
+    '"data": {"name": "dat_alpha", "place": "Lab A", "date": "2024-01-01", "source": "url-a"},'
+    '"compartments": [{"name": "comp_a1", "expression": "dA/dt = -k*A"}],'
+    '"params": [{"name": "param_a1", "linear": true, "symbol": "k",'
+    '"meaning": "rate constant", "min_value": 0, "max_value": 100}]}'
+)
+
+
+@pytest.fixture
+def runner():
+    """Provide a Click CliRunner instance."""
+    return CliRunner()
+
+
+def _invoke_add(runner, model_json: str, fmt: str = "json", extra=None):
+    """Invoke the add command."""
+    args = ["--format", fmt, "add", "--json", model_json]
+    if extra:
+        args.extend(extra)
+    return runner.invoke(cli, args)
+
+
+def _invoke_delete(runner, name: str, fmt: str = "json", extra=None):
+    """Invoke the delete command."""
+    args = ["--format", fmt, "delete", name]
+    if extra:
+        args.extend(extra)
+    return runner.invoke(cli, args)
+
+
+def _parse_json_output(result) -> dict:
+    """Parse Click runner output as JSON."""
+    return json.loads(result.output)
+
+
+# ---------------------------------------------------------------------------
+# delete command: not-found and dry-run human branches
+# ---------------------------------------------------------------------------
+
+
+def test_delete_nonexistent_model_json(runner):
+    """Deleting a missing model returns NOT_FOUND (JSON format)."""
+    result = _invoke_delete(runner, "nonexistent_model")
+    assert result.exit_code != 0
+    output = _parse_json_output(result)
+    assert output["errors"]["error_code"] == "NOT_FOUND"
+
+
+def test_delete_nonexistent_model_human(runner):
+    """Deleting a missing model renders a human error."""
+    result = _invoke_delete(runner, "nonexistent_model", fmt="human")
+    assert result.exit_code != 0
+    assert "MODEL_NOT_FOUND" in result.output or "not found" in result.output.lower()
+
+
+def test_delete_dry_run_human_format(runner):
+    """Delete --dry-run with --format human renders the human message."""
+    _invoke_add(runner, MODEL_A_JSON)
+    result = runner.invoke(cli, ["--format", "human", "delete", "model_alpha_01", "--dry-run"])
+    assert result.exit_code == 0, result.output
+    assert "would be deleted" in result.output

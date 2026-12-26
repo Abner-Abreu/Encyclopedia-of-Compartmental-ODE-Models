@@ -1,11 +1,15 @@
 import tkinter as tk
+from typing import TYPE_CHECKING
 
-from gui.styles import COLORS, FONTS, SIZES
+from gui.styles import COLORS, SIZES
 from gui.views.model_view import ModelsView
 
+if TYPE_CHECKING:
+    from container import Container
+
+
 class App:
-    """
-    The main application window for the Encyclopedia of Compartmental ODE Models.
+    """The main application window for the Encyclopedia of Compartmental ODE Models.
 
     This class serves as the root application container, managing the main
     window and coordinating the switching between different views. Currently,
@@ -17,7 +21,7 @@ class App:
 
     Attributes:
         root (tk.Tk): The root Tkinter window.
-        service (ServiceHandler): The service handler for database operations.
+        container (Container): The DI container with all use cases.
         content_frame (tk.Frame): The main content area where views are displayed.
         views (dict): Cache of created views, keyed by view ID.
 
@@ -25,50 +29,48 @@ class App:
         The application currently only supports the 'models' view.
         Additional views can be added by extending the _switch_view()
         method and creating corresponding view classes.
+
     """
 
-    def __init__(self, root, service):
-        """
-        Initializes the main application window.
+    def __init__(self, root, container: Container):
+        """Initializes the main application window.
 
         Args:
             root: The root Tkinter window.
-            service: The ServiceHandler instance for database operations.
+            container: The DI container with all use cases.
+
         """
         self.root = root
         self.root.title("Encyclopedia of Compartmental ODE Models")
         self.root.geometry(f"{SIZES['window_width']}x{SIZES['window_height']}")
-        self.root.configure(bg=COLORS['background'])
+        self.root.configure(bg=COLORS["background"])
 
-        self.service = service
+        self.container = container
 
         self._create_widgets()
         self._show_initial_view()
 
     def _create_widgets(self):
-        """
-        Creates the main application widgets.
+        """Creates the main application widgets.
 
         This method initializes:
             - The content frame where views will be displayed
             - The views cache dictionary
         """
-        self.content_frame = tk.Frame(self.root, bg=COLORS['background'])
-        self.content_frame.pack(fill='both', expand=True, padx=10, pady=10)
+        self.content_frame = tk.Frame(self.root, bg=COLORS["background"])
+        self.content_frame.pack(fill="both", expand=True, padx=10, pady=10)
         self.views = {}
 
     def _show_initial_view(self):
-        """
-        Displays the initial view of the application.
+        """Displays the initial view of the application.
 
         The initial view is the ModelsView, which displays the list of
         models in the encyclopedia.
         """
-        self._switch_view('models')
+        self._switch_view("models")
 
     def _switch_view(self, view_id: str):
-        """
-        Switches the content area to the specified view.
+        """Switches the content area to the specified view.
 
         This method:
             1. Clears all widgets from the content frame
@@ -85,13 +87,16 @@ class App:
         Note:
             When switching to a cached view, the view's _load_all_models()
             method is called to refresh the data before displaying it.
+
         """
+        if view_id == "models" and "models" in self.views:
+            # View is cached: refresh data and repack without destroying.
+            self.views["models"]._load_all_models()
+            self.views["models"].frame.pack(fill="both", expand=True)
+            return
+
         for widget in self.content_frame.winfo_children():
             widget.destroy()
 
-        if view_id == 'models':
-            if 'models' not in self.views:
-                self.views['models'] = ModelsView(self.content_frame, self.service)
-            else:
-                self.views['models']._load_all_models()
-                self.views['models'].frame.pack(fill='both', expand=True)
+        if view_id == "models":
+            self.views["models"] = ModelsView(self.content_frame, self.container)

@@ -1,0 +1,14 @@
+"""Unit tests for src.cli.validators.__init__ (lines 7-9).
+
+Covers the package import which re-exports cli_validators.
+"""
+
+from cli.validators import cli_validators
+
+
+def test_validators_init_exports_cli_validators():
+    """Importing the validators package exposes cli_validators (line 9)."""
+    from cli.validators import __all__
+
+    assert "cli_validators" in __all__
+    assert cli_validators is not None
