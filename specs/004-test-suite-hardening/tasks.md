@@ -27,8 +27,8 @@
 
 ## Phase 4: Fix Bare `pytest.raises` Assertions
 
-- [ ] 4.1 Add `match="..."` to every bare `pytest.raises(...)` across `tests/` (~71 occurrences)
-- [ ] 4.2 Verify zero bare `pytest.raises(...)` without `match=` remain
+- [x] 4.1 Add `match="..."` to every bare `pytest.raises(...)` across `tests/` (~71 occurrences)
+- [x] 4.2 Verify zero bare `pytest.raises(...)` without `match=` remain
 
 ## Phase 5: Add Tests for Untested Source Modules
 
@@ -40,12 +40,14 @@
 ## Phase 6: Coverage & Verification
 
 - [ ] 6.1 Run full test suite; confirm coverage ≥ 90%
-- [ ] 6.2 Run `ruff check src/ tests/` and `ruff format --check src/ tests/`
-- [ ] 6.3 Final review and merge
+- [ ] 6.2 Verify every test is correctly categorized by behavior: unit tests must be isolated (no CLI subprocesses, no real file/database side effects beyond temp SQLite, no GUI toolkit initialization beyond a hidden Tk root); integration tests exercise end-to-end CLI commands via `CliRunner` against a real temporary SQLite database. No misplaced or ambiguous tests.
+- [ ] 6.3 Run `ruff check src/ tests/` and `ruff format --check src/ tests/`
+- [ ] 6.4 Final review and merge
 
 ## Verification Checklist
 
 - [ ] `pytest` and `pytest tests/unit tests/integration` exit 0 with strict markers/config active
+- [ ] Every test is correctly categorized by behavior: unit tests must be isolated (no CLI subprocesses, no real file/database side effects beyond temp SQLite, no GUI toolkit initialization beyond a hidden Tk root); integration tests exercise end-to-end CLI commands via `CliRunner` against a real temporary SQLite database
 - [ ] `filterwarnings = ["error"]` introduces no new warning failures
 - [ ] `[tool.coverage.report] fail_under` enforced locally via `pytest --cov=src --cov-report=term-missing`
 - [ ] `tests/unit/conftest.py` exists; 11 duplicate fixture blocks removed; no `sys.path.insert` remains in test files
