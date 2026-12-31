@@ -39,6 +39,22 @@ markers = [
     "integration: marks integration tests requiring external services",
 ]
 
+[tool.coverage.run]
+source = ["src"]
+branch = true
+parallel = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@overload",
+    "raise NotImplementedError",
+    "assert_never",
+    "\\.\\.\\.",
+]
+
 [tool.ruff]
 line-length = 100
 
