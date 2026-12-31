@@ -160,7 +160,7 @@ def render_import_result(
 def render_export_success(file_path: Any, count: int) -> None:
     """Render a success message for export."""
     if console:
-        console.print(f"\n[green]✓[/green] Exported {count} model(s) to '{file_path}'.\n")
+        console.print(f"\n[green]+[/green] Exported {count} model(s) to '{file_path}'.\n")
     else:
         print(f"Exported {count} model(s) to '{file_path}'.")
 
@@ -168,7 +168,7 @@ def render_export_success(file_path: Any, count: int) -> None:
 def render_human_error(error_code: str, message: str, verbose: bool = False) -> None:
     """Render an error message in human-readable format."""
     if console:
-        console.print(f"\n[red]x[/red] [{error_code}] {message}\n")
+        console.print(f"\n[red]![/red] [{error_code}] {message}\n")
         if verbose:
             console.print(f"[dim]Verbose: {message}[/dim]\n")
     else:

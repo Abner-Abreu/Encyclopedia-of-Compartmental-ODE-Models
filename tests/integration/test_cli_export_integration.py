@@ -53,3 +53,145 @@ def test_export_human_format(runner, tmp_path):
     result = _invoke_export(runner, str(output_file), fmt="human")
     assert result.exit_code == 0, result.output
     assert "Exported" in result.output
+
+
+# ---------------------------------------------------------------------------
+# Selective export integration tests
+# ---------------------------------------------------------------------------
+
+
+def test_export_single_model_integration(runner, tmp_path):
+    """Export a single model by name (integration test)."""
+    # Add two models
+    runner.invoke(cli, ["--format", "json", "import", "data/import_example.json"])
+
+    output_file = tmp_path / "export_single_int.json"
+    result = runner.invoke(
+        cli,
+        [
+            "--format",
+            "json",
+            "export",
+            "sir_epidemiological_urban_population",
+            "--output",
+            str(output_file),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+    output = json.loads(result.output)
+    assert output["data"]["models_exported"] == 1
+
+    with open(output_file, encoding="utf-8") as f:
+        data = json.load(f)
+
+    assert data["total_models"] == 1
+    assert data["models"][0]["name"] == "sir_epidemiological_urban_population"
+
+
+def test_export_multiple_models_integration(runner, tmp_path):
+    """Export multiple models by name (integration test)."""
+    runner.invoke(cli, ["--format", "json", "import", "data/import_example.json"])
+
+    output_file = tmp_path / "export_multi_int.json"
+    result = runner.invoke(
+        cli,
+        [
+            "--format",
+            "json",
+            "export",
+            "sir_epidemiological_urban_population",
+            "cstr_reactor_chemical_production",
+            "--output",
+            str(output_file),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+    output = json.loads(result.output)
+    assert output["data"]["models_exported"] == 2
+
+    with open(output_file, encoding="utf-8") as f:
+        data = json.load(f)
+
+    assert data["total_models"] == 2
+    assert {m["name"] for m in data["models"]} == {
+        "sir_epidemiological_urban_population",
+        "cstr_reactor_chemical_production",
+    }
+
+
+def test_export_missing_model_skipped_integration(runner, tmp_path):
+    """Export with non-existent model skips with warning (integration)."""
+    runner.invoke(cli, ["--format", "json", "import", "data/import_example.json"])
+
+    output_file = tmp_path / "export_partial_int.json"
+    result = runner.invoke(
+        cli,
+        [
+            "--format",
+            "json",
+            "export",
+            "sir_epidemiological_urban_population",
+            "nonexistent_model_xyz",
+            "--output",
+            str(output_file),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+    output = json.loads(result.output)
+    assert output["data"]["models_exported"] == 1
+    assert "warnings" in output["data"]
+    assert len(output["data"]["warnings"]) == 1
+
+    with open(output_file, encoding="utf-8") as f:
+        data = json.load(f)
+
+    assert data["total_models"] == 1
+    assert data["models"][0]["name"] == "sir_epidemiological_urban_population"
+
+
+def test_export_duplicate_names_dedup_integration(runner, tmp_path):
+    """Duplicate names in request are deduplicated (integration)."""
+    runner.invoke(cli, ["--format", "json", "import", "data/import_example.json"])
+
+    output_file = tmp_path / "export_dup_int.json"
+    result = runner.invoke(
+        cli,
+        [
+            "--format",
+            "json",
+            "export",
+            "sir_epidemiological_urban_population",
+            "sir_epidemiological_urban_population",
+            "--output",
+            str(output_file),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+
+    output = json.loads(result.output)
+    assert output["data"]["models_exported"] == 1
+
+
+def test_export_human_format_with_warnings(runner, tmp_path):
+    """Export human format prints warnings for missing models."""
+    runner.invoke(cli, ["--format", "json", "import", "data/import_example.json"])
+
+    output_file = tmp_path / "export_human_warn.json"
+    result = runner.invoke(
+        cli,
+        [
+            "--format",
+            "human",
+            "export",
+            "sir_epidemiological_urban_population",
+            "nonexistent_model_xyz",
+            "--output",
+            str(output_file),
+        ],
+    )
+    assert result.exit_code == 0, result.output
+    assert "Exported 1 model(s)" in result.output
+    assert "nonexistent_model_xyz" in result.output
