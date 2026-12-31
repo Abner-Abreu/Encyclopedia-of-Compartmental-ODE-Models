@@ -15,7 +15,7 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - src/scripts/ — I/O automations (import/export)
 - src/cli/ — command line interface (Click-based, dual human/AI interface)
 - src/cli/main.py — CLI entry point
-- tests/unit/ — unit tests (in-memory SQLite)
+- tests/unit/ — unit tests (temporary SQLite files)
 - tests/integration/ — integration tests (temporary SQLite fixtures)
 - data/ — example datasets (read-only) + generated model JSONs
 - docs/ — project documentation
@@ -30,7 +30,7 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
     # All tests
     pytest -v
 
-    # Unit tests only (in-memory SQLite)
+    # Unit tests only (temporary SQLite files)
     pytest tests/unit -v
 
     # Integration tests only
@@ -61,8 +61,11 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 
 - Naming: `test_<unit>_<scenario>_<expected>`.
 - File suffix: append `_unit` to test files in `tests/unit/` and `_integration` to test files in `tests/integration/` (e.g. `test_cli_add_unit.py`, `test_cli_add_integration.py`).
-- Minimum coverage: unit >=90%, integration >=70%.
-- tests/unit uses in-memory SQLite; tests/integration uses temporary SQLite fixtures (conftest).
+- Minimum coverage: combined codebase coverage >= 90% (`fail_under = 90` in pyproject.toml).
+- tests/unit uses temporary SQLite files; tests/integration uses temporary SQLite fixtures (conftest).
+- Strict pytest config (`xfail_strict`, `filterwarnings = ["error"]`, `--strict-markers`, `--strict-config`, `-ra`) runs on every `pytest` invocation automatically.
+- Code coverage is **not** on by default. Run `pytest tests/unit tests/integration --cov=src --cov-report=term-missing` to measure coverage and enforce `fail_under = 90`.
+- Before commit: `pytest` must pass (strict config active) and `pytest tests/unit tests/integration --cov=src --cov-report=term-missing` must pass (>= 90% coverage).
 
 ## Guardrails (Never do)
 
