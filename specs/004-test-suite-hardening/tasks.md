@@ -19,10 +19,11 @@
 
 ## Phase 3: Extract Shared conftest Fixtures
 
-- [ ] 3.1 Create `tests/unit/conftest.py` with `temp_database` (autouse), `runner`, `parse_json_output`
-- [ ] 3.2 Remove duplicated `temp_database`/`runner` from the 11 unit test files
-- [ ] 3.3 Remove `sys.path.insert(...)` blocks once import resolution is confirmed
-- [ ] 3.4 Verify `tests/integration/conftest.py` remains the integration-layer fixture home (unchanged)
+- [x] 3.1 Create `tests/unit/conftest.py` with `temp_database` (autouse), `runner`, `parse_json_output`
+- [x] 3.2 Remove duplicated `temp_database`/`runner` from the 11 unit test files
+- [x] 3.3 Remove `sys.path.insert(...)` blocks once import resolution is confirmed
+- [x] 3.4 Verify `tests/integration/conftest.py` remains the integration-layer fixture home (unchanged)
+- [x] 3.5 Fix conftest teardown to re-bind `database_proxy` before dropping tables
 
 ## Phase 4: Fix Bare `pytest.raises` Assertions
 
@@ -38,7 +39,7 @@
 
 ## Phase 6: Coverage & Verification
 
-- [ ] 6.1 Run full test suite; confirm unit coverage ≥ 90% and integration coverage ≥ 70%
+- [ ] 6.1 Run full test suite; confirm coverage ≥ 90%
 - [ ] 6.2 Run `ruff check src/ tests/` and `ruff format --check src/ tests/`
 - [ ] 6.3 Final review and merge
 
