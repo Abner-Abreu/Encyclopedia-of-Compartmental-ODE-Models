@@ -52,7 +52,7 @@ def test_no_subcommand_shows_help(runner):
 def test_main_returns_success(monkeypatch):
     """main() returns EXIT_SUCCESS when CLI runs without error (lines 295-298)."""
     monkeypatch.setattr("sys.argv", ["encyclopedia"])
-    with pytest.raises(SystemExit) as exc:
+    with pytest.raises(SystemExit, match="0") as exc:
         main()
     assert exc.value.code == EXIT_SUCCESS
 

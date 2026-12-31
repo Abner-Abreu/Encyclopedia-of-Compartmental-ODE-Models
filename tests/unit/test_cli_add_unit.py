@@ -40,13 +40,13 @@ def test_parse_date_valid():
 
 def test_parse_date_invalid_raises():
     """_parse_date raises ValidationError for an invalid date string."""
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="Invalid date format"):
         _parse_date("not-a-date")
 
 
 def test_parse_date_none_raises():
     """_parse_date raises ValidationError for None input."""
-    with pytest.raises(ValidationError):
+    with pytest.raises(ValidationError, match="Invalid date format"):
         _parse_date(None)
 
 
