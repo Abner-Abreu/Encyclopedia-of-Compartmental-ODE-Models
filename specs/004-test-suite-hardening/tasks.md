@@ -32,15 +32,16 @@
 
 ## Phase 5: Add Tests for Untested Source Modules
 
-- [ ] 5.1 Add `test_<module>_unit.py` for `domain/errors.py`, `domain/models/*.py` (9 files), `domain/repositories/*.py` (9 files), `domain/model_filters.py`
-- [ ] 5.2 Add `test_<module>_unit.py` for `application/use_cases/*.py` (6 files), `application/dtos/*.py` (8 files)
-- [ ] 5.3 Add `test_<module>_unit.py` for `infrastructure/mappers/mapper.py`, `gui/styles.py`
-- [ ] 5.4 Use factory fixtures with defaults; `parametrize` with `ids`; no conditionals inside parametrized tests
+- [x] 5.1 Add `test_<module>_unit.py` for `domain/errors.py`, `domain/models/*.py` (9 files), `domain/repositories/*.py` (9 files), `domain/model_filters.py`
+- [x] 5.2 Add `test_<module>_unit.py` for `application/use_cases/*.py` (6 files), `application/dtos/*.py` (8 files)
+- [x] 5.3 Add `test_<module>_unit.py` for `infrastructure/mappers/mapper.py`, `gui/styles.py`
+- [x] 5.4 Use factory fixtures with defaults; `parametrize` with `ids`; no conditionals inside parametrized tests
+- [x] 5.5 Fix pre-existing Tk grab conflicts in GUI test `root` fixtures: changed 6 session-scoped `root` fixtures to function-scoped with `root.destroy()` teardown, eliminating "grab failed" errors when running GUI tests together
 
 ## Phase 6: Coverage & Verification
 
-- [ ] 6.1 Run full test suite; confirm coverage ≥ 90%
-- [ ] 6.2 Verify every test is correctly categorized by behavior: unit tests must be isolated (no CLI subprocesses, no real file/database side effects beyond temp SQLite, no GUI toolkit initialization beyond a hidden Tk root); integration tests exercise end-to-end CLI commands via `CliRunner` against a real temporary SQLite database. No misplaced or ambiguous tests.
+- [ ] 6.1 Verify every test is correctly categorized by behavior: unit tests must be isolated (no CLI subprocesses, no real file/database side effects beyond temp SQLite, no GUI toolkit initialization beyond a hidden Tk root); integration tests exercise end-to-end CLI commands via `CliRunner` against a real temporary SQLite database. No misplaced or ambiguous tests.
+- [ ] 6.2 Run full test suite; confirm coverage ≥ 90%
 - [ ] 6.3 Run `ruff check src/ tests/` and `ruff format --check src/ tests/`
 - [ ] 6.4 Final review and merge
 
