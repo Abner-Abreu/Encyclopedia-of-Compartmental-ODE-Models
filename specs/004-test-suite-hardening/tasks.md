@@ -8,8 +8,8 @@
 
 ## Phase 1: Strict pytest Configuration
 
-- [ ] 1.1 Update `pyproject.toml` `[tool.pytest.ini_options]`: `xfail_strict = true`, `filterwarnings = ["error"]`, `addopts` with `--strict-markers --strict-config -ra -v`, declared `markers`, `testpaths = ["tests"]`, `asyncio_mode = "auto"`
-- [ ] 1.2 Verify `pytest` runs cleanly under strict config; `filterwarnings = ["error"]` introduces no new failures
+- [x] 1.1 Update `pyproject.toml` `[tool.pytest.ini_options]`: `xfail_strict = true`, `filterwarnings = ["error"]`, `addopts` with `--strict-markers --strict-config -ra -v`, declared `markers`, `testpaths = ["tests"]` (`asyncio_mode` deferred — `pytest-asyncio` not installed; re-add when async tests exist)
+- [x] 1.2 Verify `pytest` runs cleanly under strict config; `filterwarnings = ["error"]` introduces no new failures (308 passed, 0 errors)
 
 ## Phase 2: Coverage Enforcement
 
