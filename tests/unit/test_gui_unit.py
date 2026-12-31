@@ -49,9 +49,9 @@ from infrastructure.database.unit_of_work import SqliteUnitOfWork
 # ---------------------------------------------------------------------------
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture
 def root():
-    """Create a hidden Tk root window for GUI tests."""
+    """Create a hidden Tk root window for each test."""
     root = tk.Tk()
     root.withdraw()  # Hide the window
     yield root
