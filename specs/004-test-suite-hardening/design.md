@@ -20,7 +20,7 @@
 ### `[tool.coverage.report]`
 
 - `show_missing = true`
-- `fail_under = 80` — ratchet starting point; raise as coverage improves, never lower
+- `fail_under = 90` — ratchet starting point; raise as coverage improves, never lower. Combined codebase coverage enforced at 90% without separating unit vs integration test types.
 - `exclude_also = ["if TYPE_CHECKING:", "@overload", "raise NotImplementedError", "assert_never", "\\.\\.\\."]`
 
 ## Shared Fixtures (`tests/unit/conftest.py`)

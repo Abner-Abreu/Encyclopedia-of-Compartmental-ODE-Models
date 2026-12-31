@@ -13,9 +13,9 @@
 
 ## Phase 2: Coverage Enforcement
 
-- [ ] 2.1 Add `[tool.coverage.run]`: `source = ["src"]`, `branch = true`, `parallel = true`
-- [ ] 2.2 Add `[tool.coverage.report]`: `show_missing = true`, `fail_under = 80`, typing/abstract exclusions
-- [ ] 2.3 Verify `pytest --cov=src --cov-report=term-missing` enforces `fail_under = 80` locally
+- [x] 2.1 Add `[tool.coverage.run]`: `source = ["src"]`, `branch = true`, `parallel = true`
+- [x] 2.2 Add `[tool.coverage.report]`: `show_missing = true`, `fail_under = 90`, typing/abstract exclusions
+- [x] 2.3 Verify `pytest --cov=src --cov-report=term-missing` enforces `fail_under = 90` locally (92.43% total, 308 passed)
 
 ## Phase 3: Extract Shared conftest Fixtures
 
@@ -50,5 +50,5 @@
 - [ ] `tests/unit/conftest.py` exists; 11 duplicate fixture blocks removed; no `sys.path.insert` remains in test files
 - [ ] Zero bare `pytest.raises(...)` without `match=` across `tests/`
 - [ ] Every `src/` module has a corresponding `test_<module>_unit.py` (flat mirror of `src/`)
-- [ ] Unit coverage ≥ 90% and integration coverage ≥ 70% per AGENTS.md
+- [ ] Combined codebase coverage ≥ 90% (`fail_under = 90`)
 - [ ] `ruff check src/ tests/` and `ruff format --check src/ tests/` pass

@@ -26,13 +26,13 @@ Harden the project's pytest configuration to strict-by-default, add coverage enf
 | ---- | ------------- | ---------- |
 | FR-01 | `pyproject.toml` `[tool.pytest.ini_options]` sets `xfail_strict = true`, `filterwarnings = ["error"]`, `addopts` with `--strict-markers --strict-config -ra -v`, declared `markers`, `testpaths = ["tests"]`, `asyncio_mode = "auto"` | P0 |
 | FR-02 | `pyproject.toml` adds `[tool.coverage.run]` with `source = ["src"]`, `branch = true`, `parallel = true` | P0 |
-| FR-03 | `pyproject.toml` adds `[tool.coverage.report]` with `show_missing = true`, `fail_under = 80`, exclusions for `if TYPE_CHECKING:`, `@overload`, `raise NotImplementedError`, `assert_never`, `...` | P0 |
+| FR-03 | `pyproject.toml` adds `[tool.coverage.report]` with `show_missing = true`, `fail_under = 90`, exclusions for `if TYPE_CHECKING:`, `@overload`, `raise NotImplementedError`, `assert_never`, `...` | P0 |
 | FR-04 | `tests/unit/conftest.py` provides shared `temp_database` (autouse), `runner`, and `parse_json_output` fixtures | P0 |
 | FR-05 | The 11 unit test files that duplicated `temp_database`/`runner` remove those duplicated blocks | P0 |
 | FR-06 | `sys.path.insert(...)` blocks removed from test files once import resolution is confirmed via conftest/rootdir | P1 |
 | FR-07 | Every bare `pytest.raises(...)` includes `match="..."` asserting on error code or message | P0 |
 | FR-08 | Every `src/` module has a corresponding `test_<module>_unit.py` (flat mirror of `src/`) | P0 |
-| FR-09 | Unit coverage ≥ 90% and integration coverage ≥ 70% per AGENTS.md | P0 |
+| FR-09 | Unit coverage ≥ 90% and integration coverage ≥ 70% per AGENTS.md; combined codebase coverage enforced at `fail_under = 90` | P0 |
 | FR-10 | `pytest` exits 0 under strict config; `filterwarnings = ["error"]` introduces no new failures | P0 |
 
 ## Constraints
@@ -53,4 +53,5 @@ Harden the project's pytest configuration to strict-by-default, add coverage enf
 - Zero bare `pytest.raises(...)` without `match=` across `tests/`
 - Every `src/` module has a corresponding `test_<module>_unit.py`
 - Unit coverage ≥ 90%, integration coverage ≥ 70%
+- Combined codebase coverage ≥ 90% (`fail_under = 90`)
 - `ruff check src/ tests/` and `ruff format --check src/ tests/` pass
