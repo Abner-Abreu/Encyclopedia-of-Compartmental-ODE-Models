@@ -1,0 +1,54 @@
+# TEST-004: Tasks
+
+## Phase 0: Spec Definition
+
+- [x] 0.1 Create `specs/004-test-suite-hardening/requirements.md` — test suite specification
+- [x] 0.2 Create `specs/004-test-suite-hardening/design.md` — configuration and fixture design
+- [x] 0.3 Create `specs/004-test-suite-hardening/tasks.md` — this file
+
+## Phase 1: Strict pytest Configuration
+
+- [ ] 1.1 Update `pyproject.toml` `[tool.pytest.ini_options]`: `xfail_strict = true`, `filterwarnings = ["error"]`, `addopts` with `--strict-markers --strict-config -ra -v`, declared `markers`, `testpaths = ["tests"]`, `asyncio_mode = "auto"`
+- [ ] 1.2 Verify `pytest` runs cleanly under strict config; `filterwarnings = ["error"]` introduces no new failures
+
+## Phase 2: Coverage Enforcement
+
+- [ ] 2.1 Add `[tool.coverage.run]`: `source = ["src"]`, `branch = true`, `parallel = true`
+- [ ] 2.2 Add `[tool.coverage.report]`: `show_missing = true`, `fail_under = 80`, typing/abstract exclusions
+- [ ] 2.3 Verify `pytest --cov=src --cov-report=term-missing` enforces `fail_under = 80` locally
+
+## Phase 3: Extract Shared conftest Fixtures
+
+- [ ] 3.1 Create `tests/unit/conftest.py` with `temp_database` (autouse), `runner`, `parse_json_output`
+- [ ] 3.2 Remove duplicated `temp_database`/`runner` from the 11 unit test files
+- [ ] 3.3 Remove `sys.path.insert(...)` blocks once import resolution is confirmed
+- [ ] 3.4 Verify `tests/integration/conftest.py` remains the integration-layer fixture home (unchanged)
+
+## Phase 4: Fix Bare `pytest.raises` Assertions
+
+- [ ] 4.1 Add `match="..."` to every bare `pytest.raises(...)` across `tests/` (~71 occurrences)
+- [ ] 4.2 Verify zero bare `pytest.raises(...)` without `match=` remain
+
+## Phase 5: Add Tests for Untested Source Modules
+
+- [ ] 5.1 Add `test_<module>_unit.py` for `domain/errors.py`, `domain/models/*.py` (9 files), `domain/repositories/*.py` (9 files), `domain/model_filters.py`
+- [ ] 5.2 Add `test_<module>_unit.py` for `application/use_cases/*.py` (6 files), `application/dtos/*.py` (8 files)
+- [ ] 5.3 Add `test_<module>_unit.py` for `infrastructure/mappers/mapper.py`, `gui/styles.py`
+- [ ] 5.4 Use factory fixtures with defaults; `parametrize` with `ids`; no conditionals inside parametrized tests
+
+## Phase 6: Coverage & Verification
+
+- [ ] 6.1 Run full test suite; confirm unit coverage ≥ 90% and integration coverage ≥ 70%
+- [ ] 6.2 Run `ruff check src/ tests/` and `ruff format --check src/ tests/`
+- [ ] 6.3 Final review and merge
+
+## Verification Checklist
+
+- [ ] `pytest` and `pytest tests/unit tests/integration` exit 0 with strict markers/config active
+- [ ] `filterwarnings = ["error"]` introduces no new warning failures
+- [ ] `[tool.coverage.report] fail_under` enforced locally via `pytest --cov=src --cov-report=term-missing`
+- [ ] `tests/unit/conftest.py` exists; 11 duplicate fixture blocks removed; no `sys.path.insert` remains in test files
+- [ ] Zero bare `pytest.raises(...)` without `match=` across `tests/`
+- [ ] Every `src/` module has a corresponding `test_<module>_unit.py` (flat mirror of `src/`)
+- [ ] Unit coverage ≥ 90% and integration coverage ≥ 70% per AGENTS.md
+- [ ] `ruff check src/ tests/` and `ruff format --check src/ tests/` pass
