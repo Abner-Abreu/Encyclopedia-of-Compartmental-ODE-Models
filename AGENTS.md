@@ -12,7 +12,6 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - src/container.py — composition root; builds all use cases with bound repositories
 - src/gui/ — graphical user interface (Tkinter)
 - src/gui/main.py — GUI entry point
-- src/scripts/ — I/O automations (import/export)
 - src/cli/ — command line interface (Click-based, dual human/AI interface)
 - src/cli/main.py — CLI entry point
 - tests/unit/ — unit tests (temporary SQLite files)
