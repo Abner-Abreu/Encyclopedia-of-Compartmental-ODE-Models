@@ -21,8 +21,6 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-import tkinter as tk
-
 from infrastructure.database.config import create_database
 from infrastructure.database.tables import (
     Article,
@@ -40,15 +38,6 @@ from infrastructure.database.unit_of_work import SqliteUnitOfWork
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture(scope="session")
-def root():
-    """Create a hidden Tk root window."""
-    root = tk.Tk()
-    root.withdraw()
-    yield root
-    root.destroy()
 
 
 @pytest.fixture

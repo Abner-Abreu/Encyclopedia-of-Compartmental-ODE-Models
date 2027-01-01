@@ -167,13 +167,13 @@ class TestSqliteRepositoryBase:
 
     def test_remove_not_found(self, database, repo):
         """remove() raises NotFoundError when entity doesn't exist."""
-        with pytest.raises(NotFoundError):
+        with pytest.raises(NotFoundError, match="not found"):
             repo.remove("nonexistent_model")
 
     def test_to_peewee_not_implemented(self):
         """_to_peewee raises NotImplementedError on base class."""
         repo = SqliteRepository(Article)
-        with pytest.raises(NotImplementedError):
+        with pytest.raises(NotImplementedError, match=r"^$"):
             repo._to_peewee(Article(name="x", author="A", date=date(2024, 1, 1)))
 
     def test_to_domain_not_implemented(self):
@@ -181,7 +181,7 @@ class TestSqliteRepositoryBase:
         repo = SqliteRepository(Article)
         # Create a mock peewee model instance
         peewee = Article(name="x", author="A", date=date(2024, 1, 1))
-        with pytest.raises(NotImplementedError):
+        with pytest.raises(NotImplementedError, match=r"^$"):
             repo._to_domain(peewee)
 
 
@@ -222,7 +222,7 @@ class TestSqliteModelRepository:
         from domain.models.model import Model as DomainModel
 
         dup_model = DomainModel(name="model_1", article="art_1", situation="sit_1", data=None)
-        with pytest.raises(DuplicateError):
+        with pytest.raises(DuplicateError, match="already exists"):
             repo.add(dup_model)
 
     def test_get(self, database, repo, setup_data):
@@ -234,7 +234,7 @@ class TestSqliteModelRepository:
 
     def test_get_not_found(self, database, repo, setup_data):
         """get() raises NotFoundError for non-existent entity."""
-        with pytest.raises(NotFoundError):
+        with pytest.raises(NotFoundError, match="not found"):
             repo.get("nonexistent_model")
 
     def test_get_or_create_existing(self, database, repo, setup_data):
@@ -318,5 +318,5 @@ class TestSqliteModelRepository:
 
     def test_get_full_not_found(self, database, repo, setup_data):
         """get_full() raises NotFoundError for non-existent model."""
-        with pytest.raises(NotFoundError):
+        with pytest.raises(NotFoundError, match="not found"):
             repo.get_full("nonexistent_model")

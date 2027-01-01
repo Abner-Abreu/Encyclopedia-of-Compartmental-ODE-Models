@@ -28,8 +28,32 @@ where = ["src"]
 include = ["src/*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration"]
-addopts = "-v"
+testpaths = ["tests"]
+xfail_strict = true
+filterwarnings = ["error"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "-v"]
+
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "network: marks tests that require network access",
+    "integration: marks integration tests requiring external services",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+parallel = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@overload",
+    "raise NotImplementedError",
+    "assert_never",
+    "\\.\\.\\.",
+]
 
 [tool.ruff]
 line-length = 100

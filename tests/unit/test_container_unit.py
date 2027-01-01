@@ -48,4 +48,7 @@ class TestContainer:
             assert hasattr(container, "create_model")
             assert hasattr(container, "list_models")
         finally:
+            db = database_proxy.obj  # type: ignore[attr-defined]
             database_proxy.obj = None  # type: ignore[attr-defined]
+            if db is not None and not db.is_closed():
+                db.close()

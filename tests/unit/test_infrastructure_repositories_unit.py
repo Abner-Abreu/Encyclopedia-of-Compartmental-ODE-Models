@@ -104,7 +104,7 @@ class TestSqliteModelCompartmentRepository:
     def test_add_relationship_duplicate_raises(self, database, repo, setup_data):
         """Adding an existing relationship raises DuplicateError."""
         repo.add_relationship("model_1", "comp_1", "dx/dt = -k*x")
-        with pytest.raises(DuplicateError):
+        with pytest.raises(DuplicateError, match="already exists"):
             repo.add_relationship("model_1", "comp_1", "dx/dt = -k*x")
 
     def test_get_by_model(self, database, repo, setup_data):
@@ -131,7 +131,7 @@ class TestSqliteModelCompartmentRepository:
 
     def test_get_not_found(self, database, repo, setup_data):
         """Getting a non-existent relationship raises NotFoundError."""
-        with pytest.raises(NotFoundError):
+        with pytest.raises(NotFoundError, match="not found"):
             repo.get("nonexistent_model")
 
     def test_remove_all_for_model(self, database, repo, setup_data):
@@ -187,7 +187,7 @@ class TestSqliteModelParamRepository:
     def test_add_relationship_duplicate_raises(self, database, repo, setup_data):
         """Adding an existing relationship raises DuplicateError."""
         repo.add_relationship("model_1", "param_1", True, "rate", "k", 0.0, 1.0)
-        with pytest.raises(DuplicateError):
+        with pytest.raises(DuplicateError, match="already exists"):
             repo.add_relationship("model_1", "param_1", True, "rate", "k", 0.0, 1.0)
 
     def test_get_by_model(self, database, repo, setup_data):
@@ -214,7 +214,7 @@ class TestSqliteModelParamRepository:
 
     def test_get_not_found(self, database, repo, setup_data):
         """Getting a non-existent relationship raises NotFoundError."""
-        with pytest.raises(NotFoundError):
+        with pytest.raises(NotFoundError, match="not found"):
             repo.get("nonexistent_model")
 
     def test_remove_all_for_model(self, database, repo, setup_data):
