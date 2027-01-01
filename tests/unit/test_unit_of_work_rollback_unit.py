@@ -110,7 +110,7 @@ def test_rollback_failed_create_leaves_zero_rows(database):
         data=None,
     )
 
-    with pytest.raises(DuplicateError):
+    with pytest.raises(DuplicateError, match="already exists"):
         use_case.execute(model_info)
 
     # The new article and situation were created during the failed

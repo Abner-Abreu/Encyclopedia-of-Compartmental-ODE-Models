@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "encyclopedia-ode-models"
-version = "0.2.0"
+version = "0.3.0"
 description = "CLI for managing compartmental ODE models with parameters, compartments, and scientific literature."
 readme = "README.md"
 requires-python = ">=3.14"
@@ -28,8 +28,32 @@ where = ["src"]
 include = ["src/*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests/unit", "tests/integration"]
-addopts = "-v"
+testpaths = ["tests"]
+xfail_strict = true
+filterwarnings = ["error"]
+addopts = ["--strict-markers", "--strict-config", "-ra", "-v"]
+
+markers = [
+    "slow: marks tests as slow (deselect with '-m \"not slow\"')",
+    "network: marks tests that require network access",
+    "integration: marks integration tests requiring external services",
+]
+
+[tool.coverage.run]
+source = ["src"]
+branch = true
+parallel = true
+
+[tool.coverage.report]
+show_missing = true
+fail_under = 90
+exclude_also = [
+    "if TYPE_CHECKING:",
+    "@overload",
+    "raise NotImplementedError",
+    "assert_never",
+    "\\.\\.\\.",
+]
 
 [tool.ruff]
 line-length = 100
