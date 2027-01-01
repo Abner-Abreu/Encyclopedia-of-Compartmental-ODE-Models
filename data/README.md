@@ -66,7 +66,7 @@ The skill enforces these guardrails:
 To import into the encyclopedia database:
 
 ```bash
-python src/scripts/import_from_json.py data/2024_marriage_divorce_model.json
+encyclopedia --format json import data/2024_marriage_divorce_model.json
 ```
 
 Each file contains a `models` array with one or more model objects. All data is sourced exclusively from the corresponding articles — no external information.

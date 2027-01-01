@@ -83,7 +83,7 @@ Available commands:
 | `encyclopedia delete` | Delete a model |
 | `encyclopedia search` | Search models |
 | `encyclopedia import` | Import models from JSON |
-| `encyclopedia export` | Export all models to JSON |
+| `encyclopedia export` | Export models to JSON (--output required, optional model names as arguments) |
 
 > [!NOTE]
 > Global flags must be placed **before** the subcommand. For example:
@@ -113,18 +113,12 @@ The database file (`encyclopedia.db`) is automatically created in your **Documen
 
 ## Import and Export
 
-Instead of entering data manually through the UI, you can use the CLI or the scripts in [`src/scripts`](src/scripts) to automate it.
+Instead of entering data manually through the UI, you can use the CLI to automate it.
 
 ### Import Models from JSON
 
 ```bash
 encyclopedia --format json import <input_path>
-```
-
-Or using the script:
-
-```bash
-python src/scripts/import_from_json.py <input_path>
 ```
 
 Example:
@@ -141,11 +135,13 @@ The JSON file must contain a `"models"` array with one or more model objects. Se
 encyclopedia --format json export --output <output_path>
 ```
 
-Or using the script:
+Optionally pass model names as arguments to export only those models:
 
 ```bash
-python src/scripts/export_to_json.py <output_path>
+encyclopedia --format json export --output <output_path> model_name_01 model_name_02
 ```
+
+If no names are provided, all models are exported.
 
 ## Data Model / JSON Schema
 
@@ -241,7 +237,6 @@ src/application/   — use cases and DTOs; depends only on domain
 src/infrastructure/— Peewee tables, repository implementations, Unit of Work, mappers
 src/container.py   — composition root; builds all use cases with bound repositories
 src/gui/           — graphical user interface (Tkinter)
-src/scripts/       — I/O automations (import/export)
 src/cli/           — command line interface (Click-based, dual human/AI interface)
 src/gui/main.py    — entry point (GUI)
 tests/unit/        — unit tests (in-memory SQLite)
