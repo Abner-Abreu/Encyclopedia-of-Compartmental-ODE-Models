@@ -19,6 +19,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 sys.path.insert(0, str(Path(__file__).parent.parent.parent / "src"))
 
+import tkinter as tk
+
 import pytest
 from click.testing import CliRunner
 
@@ -77,3 +79,25 @@ def runner():
 def parse_json_output(result) -> dict:
     """Parse Click runner output as JSON."""
     return json.loads(result.output)
+
+
+# ---------------------------------------------------------------------------
+# Shared Tk root for GUI tests (session-scoped to avoid Tcl corruption on Windows)
+# ---------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="session")
+def root():
+    """Create a single hidden Tk root window for the entire test session.
+
+    Creating and destroying many Tk instances in one pytest process corrupts
+    the Tcl interpreter on Windows ("tk.tcl couldn't be read" /
+    "grab failed: another application has grab").  This fixture creates the
+    root once, keeps it withdrawn, and destroys it only when the session ends.
+    All GUI tests in tests/unit/ should use this shared fixture instead of
+    creating their own root.
+    """
+    root = tk.Tk()
+    root.withdraw()
+    yield root
+    root.destroy()

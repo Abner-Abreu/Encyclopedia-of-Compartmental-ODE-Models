@@ -9,7 +9,6 @@ import contextlib
 import os
 import sys
 import tempfile
-import tkinter as tk
 from pathlib import Path
 
 import pytest
@@ -33,15 +32,6 @@ from infrastructure.database.tables import (
 # ---------------------------------------------------------------------------
 # Fixtures
 # ---------------------------------------------------------------------------
-
-
-@pytest.fixture
-def root():
-    """Create a hidden Tk root window for each test."""
-    root = tk.Tk()
-    root.withdraw()
-    yield root
-    root.destroy()
 
 
 @pytest.fixture

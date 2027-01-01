@@ -47,15 +47,6 @@ from infrastructure.database.tables import (
 
 
 @pytest.fixture
-def root():
-    """Create a hidden Tk root window for each test."""
-    root = tk.Tk()
-    root.withdraw()
-    yield root
-    root.destroy()
-
-
-@pytest.fixture
 def database():
     """Temporary SQLite database."""
     fd, path = tempfile.mkstemp(suffix=".db")

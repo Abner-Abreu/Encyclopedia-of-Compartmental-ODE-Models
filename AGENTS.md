@@ -65,8 +65,6 @@ Desktop application (Python 3.14+) for managing compartmental ODE models, their 
 - tests/unit uses temporary SQLite files; tests/integration uses temporary SQLite fixtures (conftest).
 - Strict pytest config (`xfail_strict`, `filterwarnings = ["error"]`, `--strict-markers`, `--strict-config`, `-ra`) runs on every `pytest` invocation automatically.
 - Code coverage is **not** on by default. Run `pytest tests/unit tests/integration --cov=src --cov-report=term-missing` to measure coverage and enforce `fail_under = 90`.
-- On Windows, running all GUI tests in one `pytest` session can hit a Tcl/Tk interpreter limitation ("tk.tcl couldn't be read" / "grab failed: another application has grab"). If this occurs, run GUI test files separately (e.g., `pytest tests/unit/test_gui_unit.py tests/unit/test_gui_main_unit.py ...`).
-
 - Before commit: `pytest` must pass (strict config active) and `pytest tests/unit tests/integration --cov=src --cov-report=term-missing` must pass (>= 90% coverage).
 
 ## Guardrails (Never do)

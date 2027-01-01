@@ -50,15 +50,6 @@ from infrastructure.database.unit_of_work import SqliteUnitOfWork
 
 
 @pytest.fixture
-def root():
-    """Create a hidden Tk root window for each test."""
-    root = tk.Tk()
-    root.withdraw()  # Hide the window
-    yield root
-    root.destroy()
-
-
-@pytest.fixture
 def database():
     """Temporary SQLite database with all tables created."""
     fd, path = tempfile.mkstemp(suffix=".db")
